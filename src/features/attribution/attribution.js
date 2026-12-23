@@ -11,7 +11,8 @@
  *
  * First click wins: once a visitor has an unexpired ambassador link stored, a
  * second ambassador's link does not replace it. It lasts 30 days, and is sent
- * once with POST /user (see userService) and then cleared.
+ * once with POST /user (see userService) and then cleared. The time of the click
+ * goes with it, because the growth service can give a link less than 30 days.
  *
  * This only carries what the URL said. The backend checks the format again,
  * and the ambassador dashboard decides whether the link is one it issued.
@@ -57,7 +58,7 @@ export function parseAttribution(search) {
   };
 }
 
-/** The stored link, if one is there and still within 30 days. An expired or unreadable one is removed. */
+/** The stored link and when it was clicked, if one is there and still within 30 days. An expired or unreadable one is removed. */
 export function readAttribution({
   storage = safeStorage(),
   now = Date.now(),
@@ -77,7 +78,10 @@ export function readAttribution({
       storage.removeItem(STORAGE_KEY);
       return null;
     }
-    return valid;
+    return {
+      ...valid,
+      captured_at: new Date(stored.capturedAt).toISOString(),
+    };
   } catch {
     try {
       storage.removeItem(STORAGE_KEY);
@@ -106,7 +110,7 @@ export function captureAttribution(
   } catch {
     return null;
   }
-  return found;
+  return readAttribution({ storage, now });
 }
 
 export function clearAttribution({ storage = safeStorage() } = {}) {
