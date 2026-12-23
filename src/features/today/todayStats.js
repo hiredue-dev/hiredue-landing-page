@@ -10,6 +10,9 @@ import { BACKEND_API_URL } from "@/features/auth/services/apiClient.js";
 
 export const TODAY_REFRESH_MS = 60_000;
 
+// Next stops a build when one page takes over 60 seconds, so a slow backend must not hold /today that long.
+export const TODAY_TIMEOUT_MS = 8_000;
+
 const COUNT_FIELDS = ["applicationsToday", "applications7d", "recruiterReplies7d"];
 
 const isCount = (n) => Number.isFinite(n) && n >= 0;
@@ -79,7 +82,10 @@ export async function fetchTodayStats({ revalidate = 60, fresh = false } = {}) {
     const base = BACKEND_API_URL.replace(/\/$/, "");
     const response = await fetch(
       `${base}/public/today`,
-      fresh ? { cache: "no-store" } : { next: { revalidate } },
+      {
+        signal: AbortSignal.timeout(TODAY_TIMEOUT_MS),
+        ...(fresh ? { cache: "no-store" } : { next: { revalidate } }),
+      },
     );
     if (!response.ok) return null;
     const body = await response.json();

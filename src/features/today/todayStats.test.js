@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  TODAY_TIMEOUT_MS,
   dayPace,
+  fetchTodayStats,
   formatAsOf,
   formatCount,
   formatEvery,
@@ -89,5 +91,26 @@ describe("formatting", () => {
     expect(formatAsOf(valid.asOf, "Asia/Kolkata")).toMatch(/5:35\s?pm IST/i);
     expect(formatAsOf(null, "Asia/Kolkata")).toBeNull();
     expect(formatAsOf("not a date", "Asia/Kolkata")).toBeNull();
+  });
+});
+
+describe("fetchTodayStats with a backend that never answers", () => {
+  it("gives up and returns null, so a build or a refresh is not held", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), 10);
+      return controller.signal;
+    });
+    vi.stubGlobal("fetch", (_url, { signal }) =>
+      new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+    );
+    try {
+      expect(await fetchTodayStats()).toBeNull();
+      expect(await fetchTodayStats({ fresh: true })).toBeNull();
+      expect(AbortSignal.timeout).toHaveBeenCalledWith(TODAY_TIMEOUT_MS);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 });
