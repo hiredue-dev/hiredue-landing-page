@@ -1,0 +1,109 @@
+/* The desktop's tabs styles (components/ui/Tabs/Tabs.css), scoped to the dashboard. */
+:root:has(.hd-app) {
+  .ui-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-family: inherit;
+  }
+
+  .ui-tabs[data-orientation="vertical"] {
+    flex-direction: row;
+  }
+
+  .ui-tabs__list {
+    position: relative;
+    display: flex;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--color-border-default, var(--hd-slate-200));
+  }
+
+  .ui-tabs[data-orientation="vertical"] .ui-tabs__list {
+    flex-direction: column;
+    gap: 0.25rem;
+    border-bottom: none;
+    border-right: 1px solid var(--color-border-default, var(--hd-slate-200));
+  }
+
+  .ui-tabs__tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    border: none;
+    padding: 0.75rem 0;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-content-secondary, var(--hd-slate-500));
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    outline: none;
+    opacity: 0.7;
+    transition: color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .ui-tabs[data-orientation="vertical"] .ui-tabs__tab {
+    padding: 0.625rem 0.875rem;
+    justify-content: flex-start;
+    border-radius: var(--radius-md);
+  }
+
+  .ui-tabs__tab:hover:not([data-disabled]) {
+    color: var(--hd-black);
+    opacity: 1;
+  }
+
+  .ui-tabs__tab[data-active],
+  .ui-tabs__tab[data-selected] {
+    color: var(--hd-black);
+    opacity: 1;
+  }
+
+  .ui-tabs__tab:focus-visible {
+    outline: 2px solid var(--color-brand-primary, var(--hd-brand));
+    outline-offset: 2px;
+    border-radius: var(--radius-md);
+  }
+
+  .ui-tabs__tab[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .ui-tabs__indicator {
+    position: absolute;
+    background-color: var(--color-brand-primary, #4055f5);
+    transition:
+      left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    left: var(--active-tab-left);
+    width: var(--active-tab-width);
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .ui-tabs[data-orientation="vertical"] .ui-tabs__indicator {
+    top: var(--active-tab-top);
+    height: var(--active-tab-height);
+    left: auto;
+    right: -1px;
+    bottom: auto;
+    width: 2px;
+    border-radius: 2px 0 0 2px;
+  }
+
+  .ui-tabs__panel {
+    outline: none;
+  }
+
+  .ui-tabs__panel:focus-visible {
+    outline: 2px solid var(--color-brand-primary, var(--hd-brand));
+    outline-offset: 2px;
+    border-radius: var(--radius-md);
+  }
+}

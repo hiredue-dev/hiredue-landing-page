@@ -1,0 +1,72 @@
+/* The desktop's ApplicationPage.css (filter group, search input, Jobs card grid), scoped to the dashboard. */
+:root:has(.hd-app) {
+  .app-salary-slider {
+    height: 1.5rem;
+  }
+
+  .app-salary-slider .ui-slider__control {
+    height: 1.5rem;
+  }
+
+  .app-salary-slider .ui-slider__track {
+    height: 0.70313rem;
+    overflow: visible;
+  }
+
+  .app-salary-slider .ui-slider__thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+    border-width: 0.17578rem;
+    transform: none;
+  }
+
+  .app-salary-slider .ui-slider__thumb[data-dragging] {
+    transform: scale(1.05);
+  }
+
+  .app-filter-select-popup .ui-select__arrow {
+    display: none;
+  }
+
+  .app-search-input.ui-input__root {
+    margin-bottom: 0;
+  }
+
+  .app-filter-group .ui-select__label {
+    font-size: 0.87891rem;
+    font-weight: 600;
+    color: var(--hd-slate-500);
+    letter-spacing: 0.04688rem;
+    text-transform: uppercase;
+    font-family: inherit;
+    margin-bottom: 0.58594rem;
+  }
+
+  /* Jobs page card grid. Lives here rather than as an inline style so the column
+     count can respond to width — three across on a normal desktop window,
+     stepping down as the sidebar and viewport squeeze the content area.
+
+     grid-auto-rows: max-content is load-bearing. `auto` rows resolve to
+     minmax(min-content, max-content), and a card's min-content height is 0
+     because it is overflow:hidden — inside this height-constrained scroller the
+     rows would collapse and clip every card instead of overflowing into scroll. */
+  .jobs-card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 1.75rem;
+  }
+
+  @media (max-width: 1180px) {
+    .jobs-card-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 780px) {
+    .jobs-card-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

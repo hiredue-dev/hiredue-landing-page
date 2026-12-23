@@ -1,0 +1,528 @@
+/* The desktop's Schedule dial styles (SchedulePage.css), scoped to the dashboard; the switch and recording-player rules are left out with the controls they styled. */
+:root:has(.hd-app) {
+  .hd-schedule {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--bg-page, var(--hd-white));
+  }
+
+  .hd-schedule__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.5rem 1.75rem 0;
+  }
+
+  .hd-schedule__title {
+    margin: 0;
+    font-size: 1.625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-content-primary);
+  }
+
+  .hd-schedule__subtitle {
+    margin: 0.3125rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--color-content-secondary);
+  }
+
+  /* ── The dial ─────────────────────────────────────────────────────────── */
+
+  .hd-schedule__stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    container-type: size;
+  }
+
+  .hd-dial {
+    position: relative;
+    width: min(42rem, calc(100cqh - 6.5rem), calc(100cqw - 2rem));
+    aspect-ratio: 1;
+  }
+
+  .hd-dial__spokes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .hd-dial__spoke {
+    stroke: var(--color-border-default);
+    stroke-width: 1;
+    stroke-dasharray: 4 6;
+  }
+
+  .hd-dial__spoke--live {
+    stroke: var(--dial-accent, var(--color-brand-primary, var(--hd-brand)));
+    stroke-opacity: 0.75;
+    stroke-dasharray: 6 6;
+    animation: hd-spoke-flow 1s linear infinite;
+  }
+
+  /* ── Centre orb ───────────────────────────────────────────────────────── */
+
+  .hd-orb {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .hd-orb__body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 5.6rem;
+    height: 5.6rem;
+  }
+
+  .hd-orb__body > * {
+    transform: scale(1.4);
+  }
+
+  .hd-orb__state {
+    position: relative;
+    z-index: 1;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orb-accent, var(--color-brand-primary, var(--hd-brand)));
+  }
+
+  /* ── Orbit nodes ──────────────────────────────────────────────────────── */
+
+  .hd-node {
+    position: absolute;
+    transform: translate(-50%, -1.75rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    width: 9.5rem;
+  }
+
+  .hd-node__dot {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--hd-white);
+    border: 1px solid var(--color-border-default);
+    color: var(--node-accent, var(--hd-slate-600));
+    box-shadow: 0 0.375rem 1rem rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .hd-node:hover .hd-node__dot,
+  .hd-node:focus-visible .hd-node__dot {
+    transform: translateY(-2px) scale(1.06);
+    border-color: var(--node-accent, var(--color-brand-primary, var(--hd-brand)));
+    box-shadow: 0 0.625rem 1.5rem color-mix(in srgb, var(--node-accent, var(--color-brand-primary, #4055F5)) 26%, transparent);
+  }
+
+  .hd-node--selected .hd-node__dot {
+    border-color: var(--node-accent, var(--color-brand-primary, var(--hd-brand)));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-accent, var(--color-brand-primary, #4055F5)) 18%, transparent);
+  }
+
+  .hd-node--running .hd-node__dot {
+    border-color: var(--node-accent, var(--color-brand-primary, var(--hd-brand)));
+    animation: hd-node-pulse 1.8s ease-in-out infinite;
+  }
+
+  .hd-node--off .hd-node__dot {
+    opacity: 0.5;
+    filter: grayscale(1);
+  }
+
+  .hd-node__label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-content-primary);
+    line-height: 1.25;
+  }
+
+  .hd-node__when {
+    font-size: 0.8125rem;
+    color: var(--color-content-secondary);
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .hd-node__when--live {
+    font-weight: 700;
+    color: var(--hd-gray-600);
+    background: linear-gradient(
+      100deg,
+      currentColor 35%,
+      color-mix(in srgb, currentColor 25%, transparent) 50%,
+      currentColor 65%
+    );
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: hd-node-shimmer 2.4s linear infinite;
+  }
+
+  /* ── Live activity bar ────────────────────────────────────────────────── */
+
+  .hd-live {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 1.25rem 1.25rem;
+    padding: 1.125rem 1.375rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-default);
+    background: var(--color-surface-elevated, var(--hd-white));
+    box-shadow: 0 0.5rem 1.5rem rgba(15, 23, 42, 0.06);
+  }
+
+  .hd-live__pip {
+    position: relative;
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--color-content-primary, #111827);
+  }
+
+  .hd-live__pip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: hd-live-ping 1.6s ease-out infinite;
+  }
+
+  .hd-live__text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .hd-live__stage {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--color-content-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hd-live__counters {
+    margin: 0.25rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--color-content-secondary);
+  }
+
+  .hd-live--idle .hd-live__pip {
+    background: var(--hd-slate-400);
+  }
+
+  .hd-live--idle .hd-live__pip::after {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hd-dial__spoke--live,
+    .hd-node--running .hd-node__dot,
+    .hd-node__when--live,
+    .hd-live__pip::after,
+    .hd-power__arc {
+      animation: none;
+    }
+
+    .hd-node__when--live {
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+
+  @media (max-height: 680px) {
+    .hd-schedule__head {
+      padding-top: 1rem;
+    }
+
+    .hd-dial {
+      width: min(34rem, calc(100cqh - 5.5rem), calc(100cqw - 2rem));
+    }
+
+    .hd-node {
+      gap: 0.35rem;
+    }
+  }
+
+  /* ── Node marks ───────────────────────────────────────────────────────── */
+  .hd-node__logo {
+    width: 1.625rem;
+    height: 1.625rem;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* ── Automation drawer ────────────────────────────────────────────────── */
+  .ui-dialog__popup.sidebar-modal__popup.hd-run-drawer {
+    width: 58rem;
+    max-width: 96vw;
+  }
+
+  .hd-drawer__logo {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  /* ── Run viewer's empty stage (the recordings themselves stay on the desktop) ── */
+
+  .hd-viewer__stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: #0b0b0f;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-border-default);
+  }
+
+  .hd-viewer__stage--empty {
+    background: var(--color-surface-base, var(--hd-slate-50));
+    aspect-ratio: 16 / 7;
+  }
+
+  .hd-viewer__placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 1.5rem;
+    text-align: center;
+    color: #cbd5e1;
+    font-size: 0.875rem;
+  }
+
+  .hd-viewer__stage--empty .hd-viewer__placeholder {
+    color: var(--color-content-primary);
+  }
+
+  .hd-viewer__hint {
+    max-width: 26rem;
+    font-size: 0.8125rem;
+    color: var(--color-content-secondary);
+  }
+
+  /* ── Power indicators: the desktop's switches, shown as state only ────── */
+  .hd-power {
+    position: relative;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--color-border-default);
+    background: var(--color-surface-elevated, var(--hd-white));
+    color: var(--color-content-secondary);
+  }
+
+  .hd-power--on {
+    border-color: var(--color-brand-primary, var(--hd-brand));
+    background: var(--color-brand-primary, var(--hd-brand));
+    color: #fff;
+  }
+
+  .hd-power--running {
+    border-color: color-mix(in srgb, var(--power-accent, var(--hd-brand)) 25%, transparent);
+    background: color-mix(in srgb, var(--power-accent, var(--hd-brand)) 8%, transparent);
+    color: var(--power-accent, var(--hd-brand));
+  }
+
+  .hd-power__arc {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--power-accent, var(--hd-brand));
+    animation: hd-dial-spin 1.4s linear infinite;
+  }
+
+  .hd-power--off.hd-power--warning {
+    border-color: var(--hd-amber-500);
+    color: var(--hd-amber-700);
+  }
+
+  /* ── Master switch (header) ───────────────────────────────────────────── */
+  .hd-master {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.5rem 0.625rem 0.5rem 1rem;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-elevated, var(--hd-white));
+  }
+
+  .hd-master--paused {
+    border-color: var(--hd-amber-300);
+    background: var(--hd-amber-50);
+  }
+
+  .hd-master__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    text-align: right;
+  }
+
+  .hd-master__label {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--color-content-primary);
+  }
+
+  .hd-master__sub {
+    font-size: var(--text-xs);
+    color: var(--color-content-secondary);
+  }
+
+  /* ── A switched-off node on the dial ──────────────────────────────────── */
+  .hd-node__dot-wrap {
+    position: relative;
+  }
+
+  .hd-node__off-badge {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    display: grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 50%;
+    border: 2px solid var(--bg-page, var(--hd-white));
+    background: var(--hd-gray-900-strong);
+    color: var(--hd-on-strong);
+  }
+
+  /* ── Drawer: the automation's own switch ──────────────────────────────── */
+  .hd-drawer__title-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .hd-drawer__switch {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .hd-drawer__switch .hd-power {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .hd-drawer__switch-state {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-content-secondary);
+  }
+
+  .hd-drawer__switch-state--on {
+    color: var(--color-brand-primary, var(--hd-brand));
+  }
+
+  .hd-drawer__switch-state--running {
+    color: var(--power-accent, var(--hd-brand));
+  }
+
+  .hd-drawer__note {
+    display: flex;
+    gap: 0.75rem;
+    margin: 1.25rem 1.75rem 0;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    background: color-mix(in srgb, var(--hd-brand) 8%, transparent);
+    color: var(--color-content-primary);
+  }
+
+  .hd-drawer__note--warning {
+    background: var(--hd-amber-50);
+    color: var(--hd-amber-900);
+  }
+
+  .hd-drawer__note svg {
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+  }
+}
+
+/* Keyframes cannot nest; the names are the desktop's and unique to this page. */
+@keyframes hd-dial-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hd-spoke-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes hd-node-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--node-accent, var(--color-brand-primary, #4055F5)) 42%, transparent); }
+  70%      { box-shadow: 0 0 0 0.75rem transparent; }
+}
+
+@keyframes hd-node-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes hd-live-ping {
+  0%   { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(3); opacity: 0; }
+}

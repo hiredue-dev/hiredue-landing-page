@@ -1,0 +1,48 @@
+/* The desktop's job panel styles (SidebarModal.css), scoped to the dashboard. */
+:root:has(.hd-app) {
+  .sidebar-modal__backdrop {
+    position: fixed;
+    top: 6.83594rem;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: transparent;
+    backdrop-filter: none;
+    z-index: 899;
+    transition: opacity 0.3s ease;
+  }
+
+  .sidebar-modal__backdrop[data-starting-style],
+  .sidebar-modal__backdrop[data-ending-style] {
+    opacity: 0;
+  }
+
+  .ui-dialog__popup.sidebar-modal__popup {
+    top: 6.83594rem;
+    left: auto;
+    right: 0;
+    bottom: 0;
+    width: 38rem;
+    max-width: 90vw;
+    padding: 0;
+    background-color: var(--color-surface-elevated);
+    color: var(--color-content-primary);
+    border-radius: var(--radius-lg) 0 0 0;
+    box-shadow: -0.48828rem 0 2.44141rem rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    font-family: inherit;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.3s ease;
+    will-change: transform;
+    opacity: 1;
+  }
+
+  .ui-dialog__popup.sidebar-modal__popup[data-starting-style],
+  .ui-dialog__popup.sidebar-modal__popup[data-ending-style] {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+}

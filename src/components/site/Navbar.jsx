@@ -256,6 +256,7 @@ export function Navbar() {
                         <p className="truncate px-3 py-2 text-[13px] leading-[1.3] font-medium text-dim">
                           {user?.email}
                         </p>
+                        <MenuLink href="/dashboard">Dashboard</MenuLink>
                         <MenuLink href="/account">Account</MenuLink>
                         <MenuLink href="/download">Download app</MenuLink>
                         <button
@@ -339,6 +340,13 @@ export function Navbar() {
 
                 {isAuthenticated ? (
                   <>
+                    <NavLink
+                      href="/dashboard"
+                      onClick={() => setOpen(false)}
+                      className="rounded-full px-4 py-2.5 text-[16px] font-semibold text-dim"
+                    >
+                      Dashboard
+                    </NavLink>
                     <NavLink
                       href="/account"
                       onClick={() => setOpen(false)}

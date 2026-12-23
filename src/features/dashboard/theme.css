@@ -1,0 +1,596 @@
+/* The desktop app's look for the web dashboard: its palette, shadcn tokens, type scale and radii, copied from
+   hiredue-desktop-application (src/styles/palette.css, src/index.css). Every rule is scoped to a page that has the
+   dashboard mounted (.hd-app), so none of it reaches the marketing site. Edit the desktop first, then copy here. */
+
+@font-face {
+  font-family: "Dotrice";
+  src: url("/fonts/dotrice/Dotrice-Regular.otf") format("opentype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.hd-dotrice {
+  font-family: "Dotrice", ui-monospace, monospace;
+}
+
+:root:has(.hd-app) {
+  --hd-on-strong: #ffffff;
+  --hd-white: #ffffff;
+  --hd-black: #000000;
+  --hd-black-strong: #000000;
+  --hd-brand: #4055f5;
+  --hd-slate-50: #f8fafc;
+  --hd-slate-100: #f1f5f9;
+  --hd-slate-200: #e2e8f0;
+  --hd-slate-300: #cbd5e1;
+  --hd-slate-400: #94a3b8;
+  --hd-slate-500: #64748b;
+  --hd-slate-600: #475569;
+  --hd-slate-700: #334155;
+  --hd-slate-800: #1e293b;
+  --hd-slate-800-strong: #1e293b;
+  --hd-slate-900: #0f172a;
+  --hd-slate-900-strong: #0f172a;
+  --hd-gray-50: #f9fafb;
+  --hd-gray-100: #f3f4f6;
+  --hd-gray-200: #e5e7eb;
+  --hd-gray-300: #d1d5db;
+  --hd-gray-400: #9ca3af;
+  --hd-gray-500: #6b7280;
+  --hd-gray-600: #4b5563;
+  --hd-gray-700: #374151;
+  --hd-gray-800: #1f2937;
+  --hd-gray-800-strong: #1f2937;
+  --hd-gray-900: #111827;
+  --hd-gray-900-strong: #111827;
+  --hd-zinc-50: #fafafa;
+  --hd-neutral-100: #f5f5f5;
+  --hd-red-50: #fef2f2;
+  --hd-red-100: #fee2e2;
+  --hd-red-200: #fecaca;
+  --hd-red-300: #fca5a5;
+  --hd-red-400: #f87171;
+  --hd-red-500: #ef4444;
+  --hd-red-600: #dc2626;
+  --hd-red-700: #b91c1c;
+  --hd-red-800: #991b1b;
+  --hd-red-900: #7f1d1d;
+  --hd-orange-50: #fff7ed;
+  --hd-orange-600: #ea580c;
+  --hd-amber-50: #fffbeb;
+  --hd-amber-100: #fef3c7;
+  --hd-amber-200: #fde68a;
+  --hd-amber-300: #fcd34d;
+  --hd-amber-400: #fbbf24;
+  --hd-amber-500: #f59e0b;
+  --hd-amber-600: #d97706;
+  --hd-amber-700: #b45309;
+  --hd-amber-800: #92400e;
+  --hd-amber-900: #78350f;
+  --hd-yellow-100: #fef9c3;
+  --hd-yellow-500: #eab308;
+  --hd-yellow-600: #ca8a04;
+  --hd-yellow-700: #a16207;
+  --hd-yellow-800: #854d0e;
+  --hd-lime-100: #ecfccb;
+  --hd-lime-700: #4d7c0f;
+  --hd-green-50: #f0fdf4;
+  --hd-green-100: #dcfce7;
+  --hd-green-200: #bbf7d0;
+  --hd-green-300: #86efac;
+  --hd-green-400: #4ade80;
+  --hd-green-500: #22c55e;
+  --hd-green-600: #16a34a;
+  --hd-green-700: #15803d;
+  --hd-green-800: #166534;
+  --hd-green-900: #14532d;
+  --hd-emerald-50: #ecfdf5;
+  --hd-emerald-100: #d1fae5;
+  --hd-emerald-300: #6ee7b7;
+  --hd-emerald-400: #34d399;
+  --hd-emerald-500: #10b981;
+  --hd-emerald-600: #059669;
+  --hd-emerald-700: #047857;
+  --hd-emerald-800: #065f46;
+  --hd-sky-50: #f0f9ff;
+  --hd-sky-100: #e0f2fe;
+  --hd-sky-500: #0ea5e9;
+  --hd-sky-600: #0284c7;
+  --hd-blue-50: #eff6ff;
+  --hd-blue-100: #dbeafe;
+  --hd-blue-200: #bfdbfe;
+  --hd-blue-300: #93c5fd;
+  --hd-blue-400: #60a5fa;
+  --hd-blue-500: #3b82f6;
+  --hd-blue-600: #2563eb;
+  --hd-blue-700: #1d4ed8;
+  --hd-blue-800: #1e40af;
+  --hd-indigo-50: #eef2ff;
+  --hd-indigo-100: #e0e7ff;
+  --hd-indigo-200: #c7d2fe;
+  --hd-indigo-500: #6366f1;
+  --hd-indigo-600: #4f46e5;
+  --hd-indigo-700: #4338ca;
+  --hd-indigo-800: #3730a3;
+  --hd-violet-600: #7c3aed;
+  --hd-purple-100: #f3e8ff;
+  --hd-purple-600: #9333ea;
+  --hd-x-0a66c2: #0a66c2;
+  --hd-x-0f9d8a: #0f9d8a;
+  --hd-x-e5007d: #e5007d;
+  --hd-x-ea4335: #ea4335;
+  --hd-x-4a6cf7: #4a6cf7;
+  --hd-x-6b3fa0: #6b3fa0;
+}
+
+:root[data-theme="dark"]:has(.hd-app) {
+  --hd-on-strong: #111114;
+  --hd-white: #161719;
+  --hd-black: #f4f5f9;
+  --hd-black-strong: #edeef2;
+  --hd-brand: #87a2fc;
+  --hd-slate-50: #0f1012;
+  --hd-slate-100: #1c1d1f;
+  --hd-slate-200: #2a2b2e;
+  --hd-slate-300: #3c3d40;
+  --hd-slate-400: #7c7e81;
+  --hd-slate-500: #a0a1a4;
+  --hd-slate-600: #b9babe;
+  --hd-slate-700: #ccced1;
+  --hd-slate-800: #dcdee1;
+  --hd-slate-800-strong: #d6d7db;
+  --hd-slate-900: #ebedf0;
+  --hd-slate-900-strong: #edeef2;
+  --hd-gray-50: #0f1012;
+  --hd-gray-100: #1e1f22;
+  --hd-gray-200: #2a2b2e;
+  --hd-gray-300: #3b3c3f;
+  --hd-gray-400: #7b7c7f;
+  --hd-gray-500: #a1a2a5;
+  --hd-gray-600: #b9babe;
+  --hd-gray-700: #cccdd1;
+  --hd-gray-800: #dddee2;
+  --hd-gray-800-strong: #d7d8db;
+  --hd-gray-900: #ebecf0;
+  --hd-gray-900-strong: #edeef2;
+  --hd-zinc-50: #0f1013;
+  --hd-neutral-100: #191a1c;
+  --hd-red-50: #261e1e;
+  --hd-red-100: #392525;
+  --hd-red-200: #522a2c;
+  --hd-red-300: #82373a;
+  --hd-red-400: #f87171;
+  --hd-red-500: #ef6660;
+  --hd-red-600: #fc6f63;
+  --hd-red-700: #fe8477;
+  --hd-red-800: #fe998e;
+  --hd-red-900: #fda79e;
+  --hd-orange-50: #241f17;
+  --hd-orange-600: #ec6d3a;
+  --hd-amber-50: #221f13;
+  --hd-amber-100: #2a2305;
+  --hd-amber-200: #362d01;
+  --hd-amber-300: #463802;
+  --hd-amber-400: #ecb428;
+  --hd-amber-500: #f59e0b;
+  --hd-amber-600: #de7b13;
+  --hd-amber-700: #ed874b;
+  --hd-amber-800: #f4996d;
+  --hd-amber-900: #f7a884;
+  --hd-yellow-100: #242109;
+  --hd-yellow-500: #eab308;
+  --hd-yellow-600: #ca8a04;
+  --hd-yellow-700: #d8954c;
+  --hd-yellow-800: #e2a36c;
+  --hd-lime-100: #1e250c;
+  --hd-lime-700: #88bb58;
+  --hd-green-50: #19221c;
+  --hd-green-100: #0f291a;
+  --hd-green-200: #05371e;
+  --hd-green-300: #044826;
+  --hd-green-400: #57dc85;
+  --hd-green-500: #42c268;
+  --hd-green-600: #33b45a;
+  --hd-green-700: #62c27a;
+  --hd-green-800: #82cc95;
+  --hd-green-900: #95d3a6;
+  --hd-emerald-50: #16231d;
+  --hd-emerald-100: #092f20;
+  --hd-emerald-300: #045139;
+  --hd-emerald-400: #34d399;
+  --hd-emerald-500: #10b981;
+  --hd-emerald-600: #40b788;
+  --hd-emerald-700: #65c29d;
+  --hd-emerald-800: #82cdaf;
+  --hd-sky-50: #1a2125;
+  --hd-sky-100: #1b2932;
+  --hd-sky-500: #0ea5e9;
+  --hd-sky-600: #41a9ef;
+  --hd-blue-50: #1c2127;
+  --hd-blue-100: #212c3b;
+  --hd-blue-200: #233955;
+  --hd-blue-300: #255485;
+  --hd-blue-400: #60a5fa;
+  --hd-blue-500: #5a96f9;
+  --hd-blue-600: #79a5fb;
+  --hd-blue-700: #89affd;
+  --hd-blue-800: #9ebbfc;
+  --hd-indigo-50: #20232c;
+  --hd-indigo-100: #262b3d;
+  --hd-indigo-200: #32395d;
+  --hd-indigo-500: #8b96fa;
+  --hd-indigo-600: #98a4fb;
+  --hd-indigo-700: #a4affd;
+  --hd-indigo-800: #b1bcfd;
+  --hd-violet-600: #ac93fe;
+  --hd-purple-100: #2d2435;
+  --hd-purple-600: #ba86fe;
+  --hd-x-0a66c2: #72aefa;
+  --hd-x-0f9d8a: #33b09c;
+  --hd-x-e5007d: #f2689d;
+  --hd-x-ea4335: #ef6858;
+  --hd-x-4a6cf7: #7b9bfb;
+  --hd-x-6b3fa0: #c39efb;
+}
+
+:root:has(.hd-app) {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+
+  /* Dashboard trend lines. The shell is monochrome, but four coexisting series
+     cannot be told apart on a grey ramp — these are a categorical palette
+     validated for colour-vision deficiency on the light surface (all-pairs:
+     worst CVD ΔE 9.2, worst normal-vision ΔE 16.3). Slots are assigned in fixed
+     order and never cycled; changing one means re-running the check. */
+  --chart-1: #2a78d6; /* blue   — relevant jobs found (LinkedIn) */
+  --chart-2: #eb6834; /* orange — Easy Apply applications */
+  --chart-3: #1baf7a; /* aqua   — Naukri applications */
+  --chart-4: #4a3aa7; /* violet — Foundit applications */
+  --chart-5: #eda100; /* yellow — unused; do not pair with chart-2 */
+  --chart-6: #f890b8; /* pink   — Instahyre applications; re-ran the all-pairs check on all five in use (worst CVD ΔE 11.1, worst normal ΔE 23.1 — unchanged from the original four, which is why chart-5 stays unused: it drops CVD to 8.3 against chart-2) */
+
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.94 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+:root[data-theme="dark"]:has(.hd-app) {
+  color-scheme: dark;
+
+  --background: var(--hd-white);
+  --foreground: var(--hd-gray-900);
+  --card: var(--hd-white);
+  --card-foreground: var(--hd-gray-900);
+  --popover: #1b1c1f;
+  --popover-foreground: var(--hd-gray-900);
+  --primary: var(--hd-gray-900-strong);
+  --primary-foreground: var(--hd-on-strong);
+  --secondary: var(--hd-gray-100);
+  --secondary-foreground: var(--hd-gray-900);
+  --muted: var(--hd-gray-100);
+  --muted-foreground: var(--hd-gray-500);
+  --accent: var(--hd-gray-100);
+  --accent-foreground: var(--hd-gray-900);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: var(--hd-gray-200);
+  --input: var(--hd-gray-300);
+  --ring: var(--hd-gray-400);
+
+  /* Only the violet moves: at its light value it is too dark to read against a dark plot. The other slots are unchanged, but the all-pairs CVD check above was run on the light surface and has NOT been re-run for this one. */
+  --chart-4: #8474e6;
+
+  --sidebar: var(--hd-gray-50);
+  --sidebar-foreground: var(--hd-gray-900);
+  --sidebar-primary: var(--hd-gray-900-strong);
+  --sidebar-primary-foreground: var(--hd-on-strong);
+  --sidebar-accent: var(--hd-gray-100);
+  --sidebar-accent-foreground: var(--hd-gray-900);
+  --sidebar-border: var(--hd-gray-200);
+  --sidebar-ring: var(--hd-gray-400);
+
+  /* Tailwind's named ramps (text-slate-500, bg-red-50, …) get the same treatment as the palette. white and black are left alone: `text-white` on a coloured fill must stay white, so a white SURFACE is written bg-[var(--hd-white)] instead of bg-white. */
+  --color-slate-50: #0f1012;
+  --color-slate-100: #1c1d1f;
+  --color-slate-200: #2a2b2e;
+  --color-slate-300: #3c3d40;
+  --color-slate-400: #7c7e81;
+  --color-slate-500: #a0a1a4;
+  --color-slate-600: #b9babe;
+  --color-slate-700: #ccced1;
+  --color-slate-800: #dcdee1;
+  --color-slate-900: #ebedf0;
+  --color-slate-950: #f0f2f5;
+  --color-red-50: #261e1e;
+  --color-red-100: #392525;
+  --color-red-200: #522a2c;
+  --color-red-300: #82373a;
+  --color-red-400: #f87171;
+  --color-red-500: #ef6660;
+  --color-red-600: #fc6f63;
+  --color-red-700: #fe8477;
+  --color-red-800: #fe998e;
+  --color-red-900: #fda79e;
+  --color-red-950: #ffc7c0;
+  --color-emerald-50: #16231d;
+  --color-emerald-100: #092f20;
+  --color-emerald-200: #043c29;
+  --color-emerald-300: #045139;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #40b788;
+  --color-emerald-700: #65c29d;
+  --color-emerald-800: #82cdaf;
+  --color-emerald-900: #95d4bc;
+  --color-emerald-950: #b6e1d2;
+  --color-amber-50: #221f13;
+  --color-amber-100: #2a2305;
+  --color-amber-200: #362d01;
+  --color-amber-300: #463802;
+  --color-amber-400: #ecb428;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #de7b13;
+  --color-amber-700: #ed874b;
+  --color-amber-800: #f4996d;
+  --color-amber-900: #f7a884;
+  --color-amber-950: #fec5ab;
+}
+
+:root:has(.hd-app) {
+  /* Room the floating Help button takes in the bottom-right corner: 24px inset + 44px button + 16px gap (SupportWidget.jsx). */
+  --support-clearance: 84px;
+  --color-brand-primary: #4055F5;
+  --color-brand-secondary: #6A9DFF;
+  --color-surface-elevated: var(--hd-white);
+  --color-surface-base: var(--hd-slate-50);
+
+  --color-content-primary: var(--hd-gray-900);
+  --color-content-secondary: var(--hd-gray-500);
+
+  --color-border-default: var(--hd-gray-200);
+  --color-action-hover: #1D4ED8;
+  --color-action-disabled: #BFDBFE;
+
+  --color-input: var(--hd-gray-100);
+  --color-shadow: rgba(0, 0, 0, 0.08);
+  --color-success: #16A34A;
+  --color-skill-tag-bg: var(--hd-blue-100);
+  --color-skill-tag-text: var(--hd-blue-700);
+
+  --color-placeholder: var(--hd-gray-400);
+
+  --bg-page: #F8FAFC;
+
+  --grid-line: rgba(68, 64, 60, 0.06);
+  --scrollbar-thumb: rgb(148, 163, 184);
+}
+
+:root[data-theme="dark"]:has(.hd-app) {
+  /* Brand buttons carry white text in some places and surface-coloured text in others; this blue is light enough for dark text and dark enough for white. */
+  --color-brand-primary: #5C70F6;
+  --color-brand-secondary: #7FA8FF;
+  --color-action-hover: #7385F8;
+  --color-action-disabled: #2B3358;
+  --color-shadow: rgba(0, 0, 0, 0.5);
+  --color-success: #34B55B;
+
+  --bg-page: #0f1012;
+
+  --grid-line: rgba(255, 255, 255, 0.045);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+}
+
+/* The desktop's px type scale and two radii (md controls, lg surfaces). Tailwind's utilities read these variables, so
+   redefining them re-sizes text-sm, rounded-lg and friends while the dashboard is mounted, menus portalled to <body> included. */
+:root:has(.hd-app) {
+  --spacing: 4px;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 32px;
+  --text-3xl--line-height: 40px;
+  --radius-xs: 6px;
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --color-input: var(--input);
+  --color-success: #16a34a;
+  /* The desktop sizes its legacy pages in rem against a viewport-scaled root; ported pages keep those rem values. */
+  font-size: clamp(5px, 0.8vw, 16px);
+  background: var(--bg-page);
+  color-scheme: light;
+}
+
+@media (max-width: 768px) {
+  :root:has(.hd-app) {
+    font-size: clamp(5px, 1.6vw, 16px);
+  }
+}
+
+:root:has(.hd-app) body {
+  font-family: var(--hd-font-inter, "Inter"), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--bg-page);
+  color: var(--color-content-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* The marketing site's splash, navbar, footer and chat button share the root layout; the dashboard has its own frame. */
+:root:has(.hd-app) .site-splash,
+:root:has(.hd-app) [data-marketing-chrome] {
+  display: none !important;
+}
+
+:root:has(.hd-app) *,
+:root:has(.hd-app) *::before,
+:root:has(.hd-app) *::after {
+  border-color: var(--border);
+}
+
+/* Element defaults the desktop sets globally, in the base layer so Tailwind utilities still win (desktop index.css "legacy" layer). */
+@layer base {
+  .hd-app :where(input, button, textarea, select) {
+    font: inherit;
+    color: inherit;
+  }
+  .hd-app :where(input, textarea, select) {
+    background-color: var(--color-input);
+    color: var(--color-content-primary);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .hd-app :where(input, textarea)::placeholder {
+    color: var(--color-placeholder);
+  }
+  .hd-app :where(input, textarea, select):focus {
+    outline: none;
+    border-color: var(--color-brand-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  .hd-app :where(p, h1, h2, h3, h4, h5, h6) {
+    overflow-wrap: break-word;
+  }
+  .hd-app :where(p) {
+    text-wrap: pretty;
+  }
+  .hd-app :where(h1, h2, h3, h4, h5, h6) {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Glassy Premium Scrollbar (Fading) */
+.glassy-scrollbar::-webkit-scrollbar {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+
+.glassy-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: var(--radius-lg);
+  margin: 0.5rem;
+}
+
+.glassy-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0);
+  /* Default transparent */
+  border-radius: var(--radius-lg);
+  border: 4px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.15s ease-in-out;
+}
+
+/* Active state triggered by JS */
+.glassy-scrollbar-active::-webkit-scrollbar-thumb,
+.glassy-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+.glassy-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.15s ease;
+}
+
+.glassy-scrollbar-active,
+.glassy-scrollbar:hover {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+/* Startup loading (src/components/StartupLoading). Every skeleton block shares one sweep: the highlight is laid out
+   against the viewport (background-attachment: fixed), so it crosses the whole shell as a single band instead of
+   each block flashing on its own. */
+.hd-skeleton {
+  background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--foreground) 6%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 100vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: hd-skeleton-sweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes hd-skeleton-sweep {
+  from { background-position: -100vw 0; }
+  to { background-position: 100vw 0; }
+}
+
+/* Indeterminate progress: a short segment travelling along a hairline track. */
+.hd-progress-track {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.hd-progress-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: currentColor;
+  animation: hd-progress-travel 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes hd-progress-travel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* Arrives softly, so a fast start never flashes the whole skeleton for one frame. */
+.hd-loading-enter {
+  animation: hd-loading-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes hd-loading-enter {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-skeleton { animation: none; background-image: none; }
+  .hd-progress-track::after { animation: none; left: 30%; }
+  .hd-loading-enter { animation: none; }
+}

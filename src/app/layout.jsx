@@ -4,6 +4,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 
 import { Navbar } from "@/components/site/Navbar";
+import { MarketingChrome } from "@/components/site/MarketingChrome";
 import { Footer } from "@/components/site/sections/Footer";
 import { MicrosoftClarity } from "@/components/site/analytics/MicrosoftClarity";
 import { JsonLd } from "@/components/site/seo/JsonLd";
@@ -132,12 +133,16 @@ export default function RootLayout({ children }) {
           Skip to content
         </a>
         <Providers>
-          <Navbar />
+          <MarketingChrome>
+            <Navbar />
+          </MarketingChrome>
           <main id="main" tabIndex={-1} className="outline-none">
             {children}
           </main>
-          <Footer />
-          <WhatsAppFloatingButton />
+          <MarketingChrome>
+            <Footer />
+            <WhatsAppFloatingButton />
+          </MarketingChrome>
         </Providers>
         {gaId ? <GoogleAnalytics gaId={gaId} /> : null}
         {clarityId ? <MicrosoftClarity projectId={clarityId} /> : null}
