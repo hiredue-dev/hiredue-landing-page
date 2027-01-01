@@ -4,20 +4,20 @@ import { useEffect, useState } from "react";
 import { Clock, Download, MonitorDown } from "lucide-react";
 import clsx from "clsx";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
-import { detectPlatform, PLATFORMS, SETUP } from "../downloads.js";
+import { detectPlatform, isAvailable, PLATFORMS, SETUP } from "../downloads.js";
 import { Steps } from "./AccountFlow.jsx";
+import { InstallerLink } from "./InstallerLink.jsx";
 import { Dialog, darkButton, primaryButton, secondaryButton } from "./ui.jsx";
 
 const STEPS = ["Download", "Set up"];
 
 /**
  * "Automate with HireDue": download the desktop app, then how to set it up.
- * Deliberately doesn't ask for a HireDue account first — that's a separate
- * decision from "get the installer," and the app itself asks for sign-in (or
- * sign-up) once it's running. Applying to one job through the web (the Apply
- * button elsewhere) and installing the app to automate everything are two
- * different things a visitor can want, so they're two different dialogs
- * rather than one flow folded into the other.
+ * A signed-out visitor is asked for an account first, as for every download
+ * (InstallerLink); this dialog then closes and /download/started takes over.
+ * Applying to one job through the web (the Apply button elsewhere) and
+ * installing the app to automate everything are two different things a visitor
+ * can want, so they're two different dialogs.
  */
 export function DownloadDialog({ open, onClose }) {
   const { user } = useAuth();
@@ -57,7 +57,7 @@ export function DownloadDialog({ open, onClose }) {
         {step === 0 && (
           <div className="flex flex-col gap-3">
             {ordered.map((p) => {
-              const available = !p.comingSoon && !!p.url;
+              const available = isAvailable(p);
               const suggested = p.key === detected;
               return (
                 <div
@@ -83,18 +83,17 @@ export function DownloadDialog({ open, onClose }) {
                     <p className="truncate text-[13px] text-dim">{p.variant}</p>
                   </div>
                   {available ? (
-                    <a
-                      href={p.url}
-                      download
-                      rel="noopener noreferrer"
-                      onClick={() => {
+                    <InstallerLink
+                      build={p}
+                      onAskAccount={onClose}
+                      onDownload={() => {
                         setChosen(p.key);
                         setStep(1);
                       }}
                       className={clsx(suggested ? darkButton : secondaryButton, "h-10 shrink-0 px-4 text-[14px]")}
                     >
                       <Download size={15} aria-hidden /> {p.file}
-                    </a>
+                    </InstallerLink>
                   ) : (
                     <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-dim">
                       <Clock size={14} aria-hidden /> Coming soon
@@ -131,9 +130,9 @@ export function DownloadDialog({ open, onClose }) {
             </button>
             <p className="text-center text-[14px] text-dim">
               Download didn&apos;t start?{" "}
-              <a href={platform.url} download rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+              <InstallerLink build={platform} onAskAccount={onClose} className="font-semibold text-brand hover:underline">
                 Try again
-              </a>{" "}
+              </InstallerLink>{" "}
               or{" "}
               <button type="button" onClick={() => setStep(0)} className="font-semibold text-brand hover:underline">
                 pick another version

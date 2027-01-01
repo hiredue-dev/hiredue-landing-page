@@ -17,6 +17,7 @@ import {
   readFilters,
   sidebarFilterCount,
 } from "../filters.js";
+import { startedPath } from "../downloads.js";
 import { roleLabel } from "../format.js";
 import { clearApplyTimer, readApplyTimer, timerVerdict } from "../applyTimer.js";
 import { canInstall, clearIntent, loadIntent, saveIntent } from "../funnel.js";
@@ -203,7 +204,7 @@ export function JobBoard() {
   const dialogs = useMemo(() => ({ openAccount, openDownload }), [openAccount, openDownload]);
   // Auto-apply lands on the download-started page, which starts the installer and explains the app; the dialog stays for the cards' Automate button.
   const goToDownload = useCallback(
-    (jobId) => router.push(`/download/started${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`),
+    (jobId) => router.push(startedPath({ jobId })),
     [router],
   );
 
@@ -236,7 +237,8 @@ export function JobBoard() {
   const openAutoApply = useCallback(
     (job) => {
       trackEvent(EVENTS.jobAutoApplyClicked, { ...jobProps(job, "jobs"), signed_in: isAuthenticated });
-      if (isAuthenticated) {
+      // While the session is still loading, the download page waits for it and asks for an account only if there is none.
+      if (isAuthenticated || authLoading) {
         goToDownload(job.id);
         return;
       }
@@ -250,7 +252,7 @@ export function JobBoard() {
         },
       });
     },
-    [isAuthenticated, openAccount, goToDownload],
+    [isAuthenticated, authLoading, openAccount, goToDownload],
   );
 
   // Back from an employer's application form: the clock started by the apply dialog is read when this tab is visible again, and anything worth saying is said once.

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -20,6 +21,7 @@ import {
 import { createUserInCloud } from "../services/userService.js";
 import { EVENTS, trackEvent } from "@/lib/analytics";
 import { getSubscription } from "@/features/subscription/services/subscriptionService.js";
+import { clearCouponResult, lookUpHeldCoupon, redeemHeldCoupon } from "@/features/free-coupon/freeCoupon.js";
 
 const AuthContext = createContext(null);
 
@@ -55,29 +57,31 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [subscription, setSubscription] = useState(null);
 
+  // Reads can overlap during sign-in; only the latest one may set the state, or a status from before the coupon was redeemed comes back.
+  const latestLoad = useRef(0);
   const loadSubscription = useCallback(async () => {
+    const load = ++latestLoad.current;
     const response = await getSubscription();
-    if (response.success) {
-      setSubscription(response.data ?? null);
-      return response.data ?? null;
-    }
-    setSubscription(null);
-    return null;
+    const status = response.success ? (response.data ?? null) : null;
+    if (load === latestLoad.current) setSubscription(status);
+    return status;
   }, []);
 
-  const hydrate = useCallback(async () => {
+  const hydrate = useCallback(async ({ redeem = false } = {}) => {
     const token = getAccessToken();
     if (!token) {
       setUser(null);
       setIsAuthenticated(false);
       setSubscription(null);
       setIsLoading(false);
+      lookUpHeldCoupon();
       return;
     }
     const derived = deriveUserFromIdToken();
     setUser(derived);
     setIsAuthenticated(true);
     try {
+      if (redeem) await redeemHeldCoupon();
       await loadSubscription();
     } finally {
       setIsLoading(false);
@@ -85,10 +89,11 @@ export function AuthProvider({ children }) {
   }, [loadSubscription]);
 
   useEffect(() => {
-    hydrate();
+    hydrate({ redeem: true });
   }, [hydrate]);
 
   useEffect(() => {
+    // No redeeming here: Google tokens are stored before the account exists, and loginWithGoogle redeems once it does.
     const handleStateChanged = () => {
       hydrate();
     };
@@ -101,6 +106,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setIsAuthenticated(false);
       setSubscription(null);
+      clearCouponResult();
     };
     window.addEventListener("auth:loggedOut", handler);
     return () => window.removeEventListener("auth:loggedOut", handler);
@@ -117,6 +123,7 @@ export function AuthProvider({ children }) {
       setUser(derived);
       setIsAuthenticated(true);
       trackEvent(EVENTS.loggedIn, { method: "email" });
+      await redeemHeldCoupon();
       await loadSubscription();
       return derived;
     },
@@ -153,6 +160,7 @@ export function AuthProvider({ children }) {
         }
       }
 
+      await redeemHeldCoupon();
       await loadSubscription();
       return derived;
     },
@@ -178,6 +186,7 @@ export function AuthProvider({ children }) {
       const derived = deriveUserFromIdToken();
       setUser(derived);
       setIsAuthenticated(true);
+      await redeemHeldCoupon();
       await loadSubscription();
       return derived;
     },
@@ -189,6 +198,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setIsAuthenticated(false);
     setSubscription(null);
+    clearCouponResult();
   }, []);
 
   const value = useMemo(

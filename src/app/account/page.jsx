@@ -8,13 +8,11 @@ import clsx from "clsx";
 import { Eyebrow, Reveal } from "@/components/site/ui/Primitives";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useAuthModal } from "@/features/auth/components/FloatingAuthModal.jsx";
+import { couponMessage, formatDate, freeAccessText } from "@/features/subscription/accessText.js";
 import { cancelSubscription, getPortalLink } from "@/features/subscription/services/subscriptionService.js";
 import { assets } from "@/lib/assets";
 import { Busy } from "@/components/site/ui/Spinner";
 import { Button } from "@/components/site/ui/Button";
-
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : null;
 
 /** One labelled fact on the plan card. */
 function Fact({ label, value, dark }) {
@@ -122,10 +120,11 @@ export default function AccountPage() {
   const accessType = subscription?.accessType ?? "none";
   const isPaid = accessType === "paid";
   const isTrial = accessType === "trial";
-  // Signed up, but the trial's clock hasn't started: it starts once the job
-  // profile is set up in the desktop app, not at signup.
+  // Free access is reserved but its clock hasn't started; the backend says which step starts it.
   const isTrialPending = !isPaid && !isTrial && !!subscription?.trialPending;
-  const pendingTrialDays = subscription?.trialDays;
+  const freeText = freeAccessText(subscription);
+  // A plan or trial is giving access while a free coupon is saved for later.
+  const couponWaiting = (isPaid || isTrial) && subscription?.freeCoupon && !subscription.freeCoupon.startedAt;
 
   // Razorpay has no customer portal, so a plan it bills is managed here: this
   // page is where "Manage subscription" in the desktop app lands. Asking the
@@ -142,29 +141,19 @@ export default function AccountPage() {
     ? endsAtPeriodEnd
       ? { label: "Ending soon", className: "bg-[rgba(245,158,11,0.18)] text-[#fbbf24]" }
       : { label: "Active", className: "bg-[rgba(16,185,129,0.18)] text-[#34d399]" }
-    : isTrial
-      ? { label: "Free trial", className: "bg-[rgba(64,106,228,0.12)] text-brand" }
-      : isTrialPending
-        ? { label: "Trial not started", className: "bg-[rgba(64,106,228,0.12)] text-brand" }
-        : { label: "No plan", className: "bg-white text-dim" };
+    : isTrial || isTrialPending
+      ? { label: freeText.label, className: "bg-[rgba(64,106,228,0.12)] text-brand" }
+      : { label: freeText?.label ?? "No plan", className: "bg-white text-dim" };
 
   const planTitle = isPaid
     ? subscription?.productName || "HireDue Pro"
-    : isTrial
-      ? "Free trial"
-      : isTrialPending
-        ? "Your free trial is waiting"
-        : "You're not subscribed";
+    : (freeText?.title ?? "You're not subscribed");
 
   const planBlurb = isPaid
     ? endsAtPeriodEnd
       ? `Your subscription is cancelled and won't renew. You keep full access until ${renewalDate || "the end of the current period"}, and you won't be charged again.`
       : "Your agent is searching, applying and reaching out every day."
-    : isTrial
-      ? "You have full access while your trial runs. Upgrade anytime to keep your agent working once it ends."
-      : isTrialPending
-        ? `Your ${pendingTrialDays ? `${pendingTrialDays}-day ` : ""}free trial starts when you download the desktop app and set up your job profile, so you don't lose any days before you're ready.`
-        : "Pick a plan to switch your agent on: daily applications, recruiter outreach and tracking.";
+    : (freeText?.blurb ?? "Pick a plan to switch your agent on: daily applications, recruiter outreach and tracking.");
 
   return (
     <AccountShell>
@@ -202,6 +191,7 @@ export default function AccountPage() {
 
             <p className={clsx("max-w-[560px] text-[18px] leading-[1.4] font-medium", isPaid ? "text-[#edf1f4]" : "text-dim")}>
               {planBlurb}
+              {couponWaiting && ` ${couponMessage(subscription)}`}
             </p>
 
             {(isPaid && renewalDate) || isTrial ? (
@@ -217,7 +207,7 @@ export default function AccountPage() {
                 {isPaid && (
                   <Fact dark label="Billing" value={endsAtPeriodEnd ? "Won't renew" : "Renews automatically"} />
                 )}
-                {isTrial && trialEndDate && <Fact label="Trial ends" value={trialEndDate} />}
+                {isTrial && trialEndDate && <Fact label={freeText.endsLabel} value={trialEndDate} />}
                 {isTrial && typeof daysLeft === "number" && (
                   <Fact label="Time left" value={`${daysLeft} ${daysLeft === 1 ? "day" : "days"}`} />
                 )}
