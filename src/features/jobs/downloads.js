@@ -49,6 +49,26 @@ export const SETUP = {
   ],
 };
 
+/** Whether this is a phone or tablet, which cannot run an installer. iPads call themselves Macs, and only the touch count gives them away. */
+export function isPhone(
+  userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent,
+  touchPoints = typeof navigator === "undefined" ? 0 : navigator.maxTouchPoints,
+) {
+  return /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) || (/Macintosh/i.test(userAgent) && touchPoints > 1);
+}
+
+/** A build that can be downloaded right now. */
+export const isAvailable = (build) => !build.comingSoon && !!build.url;
+
+/** The page that starts a download: of the build named, or of the one for the visitor's computer. */
+export function startedPath({ build, jobId } = {}) {
+  const params = new URLSearchParams();
+  if (jobId) params.set("job", jobId);
+  if (build) params.set("build", build);
+  const query = params.toString();
+  return query ? `/download/started?${query}` : "/download/started";
+}
+
 /** The build for this computer, or null. Browsers cannot tell Apple Silicon from Intel, so every Mac gets the Apple Silicon build first. */
 export function detectPlatform(userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent) {
   // An iPhone says "like Mac OS X", so phones are ruled out before the Mac check.

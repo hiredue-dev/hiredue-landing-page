@@ -10,6 +10,7 @@ import { Reveal } from "@/components/site/ui/Primitives";
 import { useAuthModal } from "@/features/auth/components/FloatingAuthModal.jsx";
 import { assets } from "@/lib/assets";
 import { downloadPage } from "@/lib/content";
+import { InstallerLink } from "@/features/jobs/components/InstallerLink.jsx";
 import { APP_VERSION, detectPlatform, PLATFORMS } from "@/features/jobs/downloads.js";
 
 /* Build URLs and availability come from the shared list in
@@ -188,9 +189,11 @@ function PlatformCard({ platform, recommended }) {
               </Link>
             </motion.div>
           ) : available ? (
-            <motion.a href={url} download rel="noopener noreferrer" initial="rest" whileHover="hover" className={buttonClass}>
-              {buttonContent}
-            </motion.a>
+            <motion.div initial="rest" whileHover="hover">
+              <InstallerLink build={build(platform.key)} className={buttonClass}>
+                {buttonContent}
+              </InstallerLink>
+            </motion.div>
           ) : comingSoon ? (
             <span className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white/70 px-6 py-3.5 text-[15px] font-semibold text-dim">
               <ClockIcon className="size-4" />

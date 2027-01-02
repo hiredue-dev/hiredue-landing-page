@@ -73,10 +73,11 @@ export const apiClient = {
   get(path, opts) {
     return request(path, { method: "GET" }, opts);
   },
+  /** `opts.keepalive` lets the request finish when the page is left right after it. */
   post(path, body, opts) {
     return request(
       path,
-      { method: "POST", body: JSON.stringify(body ?? {}) },
+      { method: "POST", body: JSON.stringify(body ?? {}), keepalive: !!opts?.keepalive },
       opts,
     );
   },
