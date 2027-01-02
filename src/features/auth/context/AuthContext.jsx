@@ -21,7 +21,7 @@ import {
 import { createUserInCloud } from "../services/userService.js";
 import { EVENTS, trackEvent } from "@/lib/analytics";
 import { getSubscription } from "@/features/subscription/services/subscriptionService.js";
-import { clearCouponResult, lookUpHeldCoupon, redeemHeldCoupon } from "@/features/free-coupon/freeCoupon.js";
+import { clearCouponResult, lookUpHeldCoupon, redeemHeldCoupon, settleHeldCoupon } from "@/features/free-coupon/freeCoupon.js";
 
 const AuthContext = createContext(null);
 
@@ -63,7 +63,10 @@ export function AuthProvider({ children }) {
     const load = ++latestLoad.current;
     const response = await getSubscription();
     const status = response.success ? (response.data ?? null) : null;
-    if (load === latestLoad.current) setSubscription(status);
+    if (load === latestLoad.current) {
+      setSubscription(status);
+      settleHeldCoupon(status);
+    }
     return status;
   }, []);
 
