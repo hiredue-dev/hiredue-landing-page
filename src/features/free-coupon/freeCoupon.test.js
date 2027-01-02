@@ -177,3 +177,48 @@ describe("redeeming", () => {
     expect(coupon.heldCode()).toBe("FREE60");
   });
 });
+
+describe("a coupon that requires a payment method", () => {
+  const autopayOffer = { ...offer, requiresPaymentMethod: true, planIds: null };
+  const onAccount = { accessType: "trial", freeCoupon: { ...offer, autopay: { cancelled: false } } };
+  beforeEach(() => {
+    getFreeCoupon.mockResolvedValue(ok(autopayOffer));
+    coupon.captureCoupon("?coupon=FREE30");
+  });
+
+  // Redeeming one is always refused, and a refusal throws the code away.
+  it("is never redeemed by signing in, and stays held with its offer", async () => {
+    await coupon.redeemHeldCoupon();
+    await coupon.redeemHeldCoupon();
+    expect(redeemCoupon).not.toHaveBeenCalled();
+    expect(coupon.heldCode()).toBe("FREE30");
+    expect(coupon.getState()).toMatchObject({ offer: autopayOffer, redeeming: false, error: null });
+  });
+
+  it("is forgotten once the subscription shows it, and not by any other status", async () => {
+    await coupon.lookUpHeldCoupon();
+    for (const status of [null, { accessType: "none" }, { accessType: "trial", freeCoupon: { code: "OTHER" } }]) coupon.settleHeldCoupon(status);
+    expect(coupon.heldCode()).toBe("FREE30");
+    coupon.settleHeldCoupon(onAccount);
+    expect(coupon.heldCode()).toBeNull();
+    expect(coupon.getState()).toMatchObject({ offer: null, redeemed: onAccount });
+  });
+
+  // Whoever took the last use would otherwise read that their own coupon is used up.
+  it("is not reported as used up to the account that has it", async () => {
+    getFreeCoupon.mockResolvedValue(refused(400, "This coupon code has been fully used."));
+    redeemCoupon.mockResolvedValue(refused(400, "Choose a plan and add a payment method to use this coupon."));
+    await coupon.redeemHeldCoupon();
+    expect(coupon.getState().error).toBe("This coupon code has been fully used.");
+    coupon.settleHeldCoupon(onAccount);
+    expect(coupon.getState()).toMatchObject({ error: null, redeemed: onAccount });
+  });
+
+  // Ordinary free coupons are settled by redeeming them, whatever the status says meanwhile.
+  it("does not change how an ordinary free coupon is forgotten", async () => {
+    getFreeCoupon.mockResolvedValue(ok(offer));
+    await coupon.lookUpHeldCoupon();
+    coupon.settleHeldCoupon({ accessType: "trial", freeCoupon: offer });
+    expect(coupon.heldCode()).toBe("FREE30");
+  });
+});

@@ -8,7 +8,8 @@ import clsx from "clsx";
 import { Eyebrow, Reveal } from "@/components/site/ui/Primitives";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useAuthModal } from "@/features/auth/components/FloatingAuthModal.jsx";
-import { couponMessage, formatDate, freeAccessText } from "@/features/subscription/accessText.js";
+import { couponMessage, formatDate, freeAccessText, upcomingPlan } from "@/features/subscription/accessText.js";
+import { recurringPrice } from "@/features/subscription/price.js";
 import { cancelSubscription, getPortalLink } from "@/features/subscription/services/subscriptionService.js";
 import { assets } from "@/lib/assets";
 import { Busy } from "@/components/site/ui/Spinner";
@@ -130,6 +131,8 @@ export default function AccountPage() {
   // page is where "Manage subscription" in the desktop app lands. Asking the
   // backend for a portal link would only hand back this page's own address.
   const managedHere = isPaid && subscription?.paymentProvider === "razorpay";
+  // Free days with a plan set to start after them: cancelling stops the first charge.
+  const planAhead = upcomingPlan(subscription);
   // Cancelled, but paid up to the end of the current period.
   const endsAtPeriodEnd = isPaid && !!subscription?.cancelAtPeriodEnd;
 
@@ -207,27 +210,32 @@ export default function AccountPage() {
                 {isPaid && (
                   <Fact dark label="Billing" value={endsAtPeriodEnd ? "Won't renew" : "Renews automatically"} />
                 )}
-                {isTrial && trialEndDate && <Fact label={freeText.endsLabel} value={trialEndDate} />}
+                {planAhead && <Fact label="Plan" value={planAhead.planName} />}
+                {planAhead && <Fact label="Price" value={recurringPrice(planAhead)} />}
+                {planAhead && <Fact label="First charge" value={formatDate(planAhead.chargesAt)} />}
+                {isTrial && !planAhead && trialEndDate && <Fact label={freeText.endsLabel} value={trialEndDate} />}
                 {isTrial && typeof daysLeft === "number" && (
                   <Fact label="Time left" value={`${daysLeft} ${daysLeft === 1 ? "day" : "days"}`} />
                 )}
               </dl>
             ) : null}
 
-            {managedHere && confirmingCancel && (
-              <div className="rounded-[20px] bg-white/10 p-5 ring-1 ring-white/15">
-                <p className="text-[18px] leading-[1.3] font-semibold text-white">Cancel your subscription?</p>
-                <p className="mt-1.5 text-[16px] leading-[1.4] font-medium text-[#edf1f4]">
-                  You keep full access until {renewalDate || "the end of the current period"} and won&apos;t be
-                  charged again. A cancelled subscription can&apos;t be restarted — you would subscribe again from
-                  the pricing page.
+            {(managedHere || planAhead) && confirmingCancel && (
+              <div className={clsx("rounded-[20px] p-5 ring-1", isPaid ? "bg-white/10 ring-white/15" : "bg-white ring-line")}>
+                <p className={clsx("text-[18px] leading-[1.3] font-semibold", isPaid ? "text-white" : "text-ink")}>
+                  {planAhead ? "Cancel autopay?" : "Cancel your subscription?"}
+                </p>
+                <p className={clsx("mt-1.5 text-[16px] leading-[1.4] font-medium", isPaid ? "text-[#edf1f4]" : "text-dim")}>
+                  {planAhead
+                    ? freeText.cancelBlurb
+                    : `You keep full access until ${renewalDate || "the end of the current period"} and won't be charged again. A cancelled subscription can't be restarted — you would subscribe again from the pricing page.`}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <Button variant="white" onClick={handleCancel} disabled={cancelling}>
-                    <Busy busy={cancelling} label="Cancelling…">Yes, cancel subscription</Busy>
+                  <Button variant={isPaid ? "white" : "ink"} onClick={handleCancel} disabled={cancelling}>
+                    <Busy busy={cancelling} label="Cancelling…">{planAhead ? "Yes, cancel autopay" : "Yes, cancel subscription"}</Busy>
                   </Button>
-                  <Button variant="ghost" onClick={() => setConfirmingCancel(false)} disabled={cancelling}>
-                    Keep subscription
+                  <Button variant={isPaid ? "ghost" : "outline"} onClick={() => setConfirmingCancel(false)} disabled={cancelling}>
+                    {planAhead ? "Keep my plan" : "Keep subscription"}
                   </Button>
                 </div>
               </div>
@@ -245,11 +253,11 @@ export default function AccountPage() {
               </p>
             )}
 
-            {!(managedHere && (endsAtPeriodEnd || confirmingCancel)) && (
+            {!((managedHere && endsAtPeriodEnd) || ((managedHere || planAhead) && confirmingCancel)) && (
               <div className="flex flex-wrap gap-3">
-                {managedHere ? (
-                  <Button variant="ghost" onClick={() => setConfirmingCancel(true)}>
-                    Cancel subscription
+                {managedHere || planAhead ? (
+                  <Button variant={isPaid ? "ghost" : "outline"} onClick={() => setConfirmingCancel(true)}>
+                    {planAhead ? "Cancel autopay" : "Cancel subscription"}
                   </Button>
                 ) : isPaid ? (
                   <Button variant="white" onClick={handlePortal} disabled={portalLoading}>
