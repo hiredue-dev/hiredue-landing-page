@@ -42,7 +42,7 @@ export function couponMessage(subscription, now = Date.now()) {
   }
   if (new Date(coupon.endsAt).getTime() <= now) return `${name} has ended.`;
   const plan = upcomingPlan(subscription);
-  if (plan) return `${name} is active. ${planStarts(plan)} You can cancel before then on your account page.`;
+  if (plan) return `${name} is active. ${planStarts(plan)}`;
   const active = `${name} is active until ${formatDate(coupon.endsAt)}.`;
   return coupon.autopay?.cancelled ? `${active} ${CHARGE_CANCELLED}` : active;
 }

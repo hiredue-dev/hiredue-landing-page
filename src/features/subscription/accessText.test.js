@@ -89,7 +89,7 @@ describe("a coupon with autopay", () => {
     expect(blurb).toMatch(/^Your free month is active\. Your Pro plan starts on .*2027 at ₹999 a month\. Cancel before then and you pay nothing\.$/);
     expect(cancelBlurb).toMatch(/^You keep your free month until .*2027 and won't be charged\./);
     expect(`${blurb} ${cancelBlurb}`).not.toMatch(/upgrade|trial/i);
-    expect(couponMessage(status(), NOW)).toMatch(/Your Pro plan starts on .*2027 at ₹999 a month\. You can cancel before then on your account page\.$/);
+    expect(couponMessage(status(), NOW)).toMatch(/Your Pro plan starts on .*2027 at ₹999 a month\.$/);
   });
 
   // Access outlasts the charge date by a few days, and "starts on" a past date with "pay nothing" would be false then.
