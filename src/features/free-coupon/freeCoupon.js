@@ -4,6 +4,8 @@
  * A campaign link looks like https://hiredue.com/?coupon=FREE30. The code stays in localStorage for 30 days, so it survives a refresh and the Google sign-in round trip, and the newest link wins.
  * What the page shows about it (the offer, the result, the reason it was refused) lives in memory; useFreeCoupon reads it.
  *
+ * A coupon that requires a payment method is not redeemed: it is used by choosing a plan in the pricing section, so its code stays held until the account shows it.
+ *
  * It never decides whether a code is valid. The backend does, and only its final answers (200, 400, 404) make the code go away.
  */
 
@@ -18,7 +20,7 @@ export const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const CODE = /^[A-Z0-9][A-Z0-9_-]{2,63}$/;
 
 const INITIAL = {
-  /** What the held code gives: {code, offerName, freeDays, startsOn, description}. */
+  /** What the held code gives: {code, offerName, freeDays, startsOn, description, requiresPaymentMethod, planIds}. */
   offer: null,
   redeeming: false,
   /** The last redeem did not reach an answer. The code is still held. */
@@ -27,6 +29,8 @@ const INITIAL = {
   redeemed: null,
   /** Why the code was refused, in words the backend wrote for the customer. */
   error: null,
+  /** The code `error` is about. */
+  refusedCode: null,
   /** A code from a link that is not a free coupon, for the pricing section's box. */
   discountCode: null,
 };
@@ -100,6 +104,13 @@ export function holdOffer(offer) {
   update({ offer, error: null, failed: false });
 }
 
+/** Lets go of the held code and its offer. */
+export function dropOffer() {
+  if (!state.offer) return;
+  forget(state.offer.code);
+  update({ offer: null });
+}
+
 /**
  * What the backend says about a code, as `kind`:
  * free (with `offer`), refused (a free coupon unusable here or now, with `reason`), not_free, or unknown (no answer, so ask again later).
@@ -123,7 +134,7 @@ function passOnAsDiscount(code) {
 
 function refuse(code, reason) {
   forget(code);
-  update({ offer: null, error: reason });
+  update({ offer: null, error: reason, refusedCode: code });
 }
 
 /** Signed out: finds out what the held code offers, so the page can say so. */
@@ -139,13 +150,17 @@ export async function lookUpHeldCoupon() {
 async function redeem() {
   const code = heldCode();
   if (!code) return;
+  if (state.offer?.code === code && state.offer.requiresPaymentMethod) return;
   update({ redeeming: true, failed: false, error: null });
   try {
+    let lookupReason = null;
     if (state.offer?.code !== code) {
       const found = await findFreeCoupon(code);
       if (found.kind === "not_free") passOnAsDiscount(code);
       if (found.kind === "not_free" || found.kind === "unknown") return;
       update({ offer: found.offer ?? null });
+      if (found.offer?.requiresPaymentMethod) return;
+      lookupReason = found.reason;
     }
     // A code the lookup refused is still sent: the account may already hold it, and then redeeming it again succeeds.
     const response = await redeemCoupon(code);
@@ -153,7 +168,8 @@ async function redeem() {
       forget(code);
       update({ offer: null, redeemed: response.data });
     } else if (response.status === 400) {
-      refuse(code, response.error || "This coupon code cannot be used.");
+      // The lookup's reason first: for a coupon that requires a payment method, redeeming only ever answers "choose a plan".
+      refuse(code, lookupReason || response.error || "This coupon code cannot be used.");
     } else {
       update({ failed: true });
     }
@@ -174,7 +190,17 @@ export function redeemHeldCoupon() {
   return inFlight;
 }
 
+/** Takes a fresh subscription status. A coupon that requires a payment method is on the account once the status shows it, which is when its code is done with. */
+export function settleHeldCoupon(status) {
+  const code = status?.freeCoupon?.code;
+  const isHeld = state.offer?.requiresPaymentMethod && state.offer.code === code;
+  // Refused as used up, although this account is one of those that used it.
+  if (!code || !(isHeld || state.refusedCode === code)) return;
+  forget(code);
+  update({ offer: null, error: null, refusedCode: null, redeemed: status });
+}
+
 /** Takes the result or the refusal off the page, when it is dismissed or the person signs out. */
 export function clearCouponResult() {
-  update({ redeemed: null, error: null });
+  update({ redeemed: null, error: null, refusedCode: null });
 }

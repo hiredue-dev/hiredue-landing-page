@@ -112,6 +112,19 @@ describe("redeeming a held coupon as part of signing in", () => {
     expect(coupon.heldCode()).toBe("FREE30");
   });
 
+  it("leaves a coupon that requires a payment method for the pricing section", async () => {
+    answers.lookup = ok({ code: "FREE30", offerName: "free month", freeDays: 30, requiresPaymentMethod: true });
+    await open();
+    calls.length = 0;
+    await act(() => auth.completeSignup({ id: "sub-1", email: "a@example.com", fullName: "A", phoneNumber: "", password: "x" }));
+    expect(calls).toEqual(["signIn", "createUser", "subscription"]);
+    expect(coupon.heldCode()).toBe("FREE30");
+
+    answers.subscription = ok({ accessType: "trial", freeCoupon: { code: "FREE30" } });
+    await act(() => auth.refreshSubscription());
+    expect(coupon.heldCode()).toBeNull();
+  });
+
   it("only looks the offer up for a signed-out visitor", async () => {
     await open();
     expect(calls).toEqual(["lookup"]);

@@ -27,6 +27,18 @@ export function FreeCouponBanner() {
   }
 
   if (!offer || redeeming) return null;
+  if (offer.requiresPaymentMethod) {
+    return (
+      <Bar
+        message={`You have 1 offer: ${offer.offerName}. Choose a plan and add a payment method to start it.`}
+        action={
+          <Button variant="white" size="tool" className="h-9 py-0!" href="/#pricing">
+            Choose a plan
+          </Button>
+        }
+      />
+    );
+  }
   return (
     <Bar
       message={failed ? `We couldn't activate your ${offer.offerName} just now.` : `You have 1 offer: ${offer.offerName}, no card needed.`}

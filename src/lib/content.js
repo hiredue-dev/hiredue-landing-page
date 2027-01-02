@@ -347,6 +347,8 @@ export const pricing = {
   ctaLabel: "Get started",
   ctaHref: "/signup",
   notes: ["No credit card required", "Cancel anytime"],
+  // While a coupon that requires a payment method is applied.
+  notesWithPaymentMethod: ["Cancel anytime"],
   enterprise: {
     title: "Enterprise plan",
     description:

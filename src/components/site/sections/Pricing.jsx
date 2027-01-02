@@ -19,11 +19,11 @@ import {
   sortPlans,
   validateCoupon,
 } from "@/features/subscription/services/subscriptionService";
-import { findFreeCoupon, setDiscountCode } from "@/features/free-coupon/freeCoupon.js";
+import { autopayTerms, daysFree } from "@/features/subscription/accessText.js";
+import { formatPrice } from "@/features/subscription/price.js";
+import { dropOffer, findFreeCoupon, holdOffer, setDiscountCode } from "@/features/free-coupon/freeCoupon.js";
 import { useFreeCoupon } from "@/features/free-coupon/useFreeCoupon.js";
 import { Busy } from "@/components/site/ui/Spinner";
-
-const CURRENCY_SYMBOLS = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
 
 const BILLING_INTERVALS = {
   day: { plan: "Daily plan", billed: "Billed daily" },
@@ -32,18 +32,10 @@ const BILLING_INTERVALS = {
   year: { plan: "Annual plan", billed: "Billed annually" },
 };
 
-function formatPrice(priceMinor, currency) {
-  const major = priceMinor / 100;
-  const symbol = CURRENCY_SYMBOLS[currency] || `${currency} `;
-  // A discounted price is often not a whole amount; show it to the paisa
-  // (₹799.20, not ₹799.2) and leave whole amounts bare.
-  const digits = Number.isInteger(major) ? 0 : 2;
-  return `${symbol}${major.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
-
 /* ---- Coupons ------------------------------------------------------------
    One box takes two kinds of code. A free coupon gives days without paying, so
-   it works for anyone and never goes to checkout. A discount code applies to
+   it works for anyone and never goes to checkout, unless it requires a payment
+   method: then it is used by buying a plan, as a discount code is. A discount code applies to
    Razorpay plans (ids `plan_…`); other plans take theirs on the payment page. */
 
 const takesCoupon = (productId) => String(productId).startsWith("plan_");
@@ -86,6 +78,18 @@ function couponSummary(coupon) {
       : `${formatPrice(coupon.discountValue, "INR")} off`;
   const span = couponSpan(coupon);
   return span ? `${amount} ${span}` : `${amount} every payment`;
+}
+
+/** The coupon as the backend accepts it for this account. Throws with the customer's words when it does not. */
+async function checkCoupon(planId, code) {
+  const response = await validateCoupon(planId, code);
+  if (!response.success || !response.data?.valid) {
+    throw new Error(
+      (typeof response.error === "string" && response.error) ||
+        "This coupon code could not be applied.",
+    );
+  }
+  return response.data;
 }
 
 const METHOD_LABELS = { upi: "UPI", card: "a card" };
@@ -136,7 +140,7 @@ function planName(price) {
  */
 export function Pricing({ initialPlans = [] }) {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, refreshSubscription } = useAuth();
   const { showModal } = useAuthModal();
 
   const [products, setProducts] = useState(initialPlans);
@@ -156,6 +160,8 @@ export function Pricing({ initialPlans = [] }) {
   const [offerHidden, setOfferHidden] = useState(false);
   const { offer: heldOffer, redeeming, discountCode, activate } = useFreeCoupon();
   const freeOffer = typedOffer ?? (offerHidden ? null : heldOffer);
+  // The code that goes to checkout with the plans it covers.
+  const planCoupon = appliedCoupon ?? (freeOffer?.requiresPaymentMethod ? freeOffer : null);
 
   const {
     polling,
@@ -167,6 +173,7 @@ export function Pricing({ initialPlans = [] }) {
   } = useCheckoutPolling({
     onActive: () => {
       setCheckoutLoadingId(null);
+      refreshSubscription().catch(() => {});
       router.replace("/download");
     },
   });
@@ -211,6 +218,14 @@ export function Pricing({ initialPlans = [] }) {
 
   const couponPlanId = products.find((p) => takesCoupon(p.productId))?.productId ?? null;
 
+  // Shown as applied from here on, and held, so it survives the sign-up and the payment page.
+  const applyAutopayOffer = useCallback((offer) => {
+    holdOffer(offer);
+    setTypedOffer(null);
+    setOfferHidden(false);
+    setCouponCode("");
+  }, []);
+
   const applyCoupon = async (event) => {
     event?.preventDefault();
     const code = couponCode.trim();
@@ -220,6 +235,12 @@ export function Pricing({ initialPlans = [] }) {
     setCouponError(null);
     try {
       const found = await findFreeCoupon(code);
+      if (found.kind === "free" && found.offer.requiresPaymentMethod) {
+        // Signed in, the backend can also say whether this account may use it.
+        if (isAuthenticated && couponPlanId) await checkCoupon(couponPlanId, code);
+        applyAutopayOffer(found.offer);
+        return;
+      }
       if (found.kind === "free") {
         setTypedOffer(found.offer);
         setCouponCode("");
@@ -235,15 +256,9 @@ export function Pricing({ initialPlans = [] }) {
         return;
       }
       if (!couponPlanId) throw new Error("This isn't a free coupon. If it's a discount code, enter it on the payment page.");
-      const response = await validateCoupon(couponPlanId, code);
-      if (!response.success || !response.data?.valid) {
-        throw new Error(
-          (typeof response.error === "string" && response.error) ||
-            "This coupon code could not be applied.",
-        );
-      }
-      setAppliedCoupon(response.data);
-      setCouponCode(response.data.code);
+      const discount = await checkCoupon(couponPlanId, code);
+      setAppliedCoupon(discount);
+      setCouponCode(discount.code);
     } catch (err) {
       setAppliedCoupon(null);
       setCouponError(err.message);
@@ -253,6 +268,7 @@ export function Pricing({ initialPlans = [] }) {
   };
 
   const removeCoupon = () => {
+    if (!appliedCoupon) dropOffer();
     setAppliedCoupon(null);
     setCouponCode("");
     setDiscountCode(null);
@@ -274,20 +290,26 @@ export function Pricing({ initialPlans = [] }) {
       // is bought at the full price its card shows. A typed but unapplied code
       // is still sent: the backend refuses a bad one before any payment page
       // opens. A free coupon is not, because the checkout would refuse it.
-      let coupon = appliedCoupon
-        ? couponCovers(appliedCoupon, product.productId)
-          ? appliedCoupon.code
+      let coupon = planCoupon
+        ? couponCovers(planCoupon, product.productId)
+          ? planCoupon.code
           : ""
         : takesCoupon(product.productId)
           ? couponCode.trim()
           : "";
 
       try {
-        if (coupon && !appliedCoupon) {
+        if (coupon && !planCoupon) {
           const found = await findFreeCoupon(coupon);
           // Going on without it could charge the full price to someone who typed a good discount code.
           if (found.kind === "unknown") {
             throw new Error("We couldn't check your coupon code just now. Try again, or clear it to pay the full price.");
+          }
+          if (found.kind === "free" && found.offer.requiresPaymentMethod) {
+            // The plans now show what this code means for them; the person decides on that, with another click.
+            applyAutopayOffer(found.offer);
+            setCheckoutLoadingId(null);
+            return;
           }
           if (found.kind !== "not_free") {
             coupon = "";
@@ -298,6 +320,11 @@ export function Pricing({ initialPlans = [] }) {
         }
         const response = await createCheckout(product.productId, coupon);
         if (!response.success || !response.data?.checkoutUrl) {
+          if (response.status === 400 && coupon && planCoupon?.requiresPaymentMethod) {
+            // A checkout is refused for the plan or the account too. Only a coupon refused on its own is done with.
+            const check = await validateCoupon(product.productId, coupon);
+            if (check.status === 400) dropOffer();
+          }
           throw new Error(response.error || "Failed to create checkout session");
         }
         window.open(response.data.checkoutUrl, "_blank", "noopener,noreferrer");
@@ -307,7 +334,7 @@ export function Pricing({ initialPlans = [] }) {
         setCheckoutLoadingId(null);
       }
     },
-    [isAuthenticated, showModal, start, appliedCoupon, couponCode],
+    [isAuthenticated, showModal, start, planCoupon, couponCode, applyAutopayOffer],
   );
 
   const featuredId =
@@ -332,7 +359,7 @@ export function Pricing({ initialPlans = [] }) {
                 setCouponError(null);
                 if (discountCode) setDiscountCode(null);
               }}
-              applied={appliedCoupon}
+              applied={planCoupon}
               offer={freeOffer}
               signedIn={isAuthenticated}
               activating={redeeming}
@@ -393,7 +420,7 @@ export function Pricing({ initialPlans = [] }) {
                     <PlanCard
                       key={product.productId}
                       product={product}
-                      coupon={appliedCoupon}
+                      coupon={planCoupon}
                       featured={product.productId === featuredId}
                       onSelect={handleSelect}
                       loading={checkoutLoadingId === product.productId}
@@ -405,7 +432,7 @@ export function Pricing({ initialPlans = [] }) {
                   ))}
                 </div>
                 <ul className="flex flex-wrap items-center justify-center gap-3">
-                  {pricing.notes.map((note) => (
+                  {(planCoupon?.requiresPaymentMethod ? pricing.notesWithPaymentMethod : pricing.notes).map((note) => (
                     <li
                       key={note}
                       className="flex items-center gap-1.5 rounded-full bg-[rgba(16,185,129,0.12)] px-4 py-2"
@@ -501,7 +528,7 @@ function CouponBox({
               {applied.code} applied
             </span>
             <span className="text-[15px] leading-[1.3] font-medium text-ink">
-              {couponSummary(applied)}
+              {applied.requiresPaymentMethod ? `1 offer: ${applied.offerName}. Choose a plan below to start it.` : couponSummary(applied)}
               {applied.paymentMethod && ` · Pay with ${METHOD_LABELS[applied.paymentMethod]} to get it`}
             </span>
           </div>
@@ -512,11 +539,13 @@ function CouponBox({
         {/* The payment page opens on the plan's full price and only brings the
             offer in once a payment method is being chosen. Saying so here
             keeps the full price from reading as "the code failed". */}
-        <p className="max-w-[560px] text-center text-[14px] leading-[1.4] font-medium text-dim">
-          The payment page opens showing the full price. Your discount is applied at the payment
-          step{applied.paymentMethod ? `, when you pay with ${METHOD_LABELS[applied.paymentMethod]}` : ""},
-          before you are charged.
-        </p>
+        {!applied.requiresPaymentMethod && (
+          <p className="max-w-[560px] text-center text-[14px] leading-[1.4] font-medium text-dim">
+            The payment page opens showing the full price. Your discount is applied at the payment
+            step{applied.paymentMethod ? `, when you pay with ${METHOD_LABELS[applied.paymentMethod]}` : ""},
+            before you are charged.
+          </p>
+        )}
       </div>
     );
   }
@@ -564,6 +593,8 @@ function PlanCard({ product, coupon, featured, onSelect, loading, disabled }) {
     : price?.price;
   // The coupon comes off whatever the plan already costs.
   const covered = couponCovers(coupon, product.productId);
+  const freeFirst = covered && coupon.requiresPaymentMethod;
+  const { count, interval } = getBillingPeriod(price);
   const withCoupon = covered ? couponPrice(listMinor, coupon) : null;
   const couponEnds = withCoupon !== null ? couponSpan(coupon) : null;
   const priceMinor = withCoupon ?? listMinor;
@@ -594,14 +625,14 @@ function PlanCard({ product, coupon, featured, onSelect, loading, disabled }) {
         )}
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className={clsx("flex gap-1.5", freeFirst ? "flex-col" : "items-center")}>
         <span
           className={clsx(
             "font-display text-[40px] leading-[1.2] font-semibold",
             featured ? "text-white" : "text-ink",
           )}
         >
-          <RollingPrice value={formatPrice(priceMinor, price?.currency)} />
+          {freeFirst ? daysFree(coupon.freeDays) : <RollingPrice value={formatPrice(priceMinor, price?.currency)} />}
         </span>
         <span
           className={clsx(
@@ -609,6 +640,7 @@ function PlanCard({ product, coupon, featured, onSelect, loading, disabled }) {
             featured ? "text-grey" : "text-dim",
           )}
         >
+          {freeFirst && `then ${formatPrice(price.price, price.currency)} `}
           {billingLabel(price)}
         </span>
       </div>
@@ -646,6 +678,11 @@ function PlanCard({ product, coupon, featured, onSelect, loading, disabled }) {
       >
         <Busy busy={loading} label="Processing…">{pricing.ctaLabel}</Busy>
       </Button>
+      {freeFirst && (
+        <p className={clsx("-mt-[14px] text-[14px] leading-[1.4] font-medium", featured ? "text-[#edf1f4]" : "text-dim")}>
+          {autopayTerms(coupon.freeDays, { amount: price.price, currency: price.currency, interval, intervalCount: count })}
+        </p>
+      )}
 
       <ul className="flex flex-col gap-2.5">
         {product.features?.map((feature) => (

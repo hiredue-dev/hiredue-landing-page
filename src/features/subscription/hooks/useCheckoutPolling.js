@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { upcomingPlan } from "../accessText.js";
 import { getSubscription } from "../services/subscriptionService.js";
 
 const POLL_INTERVAL_MS = 5000;
@@ -8,14 +9,15 @@ const MAX_POLL_ATTEMPTS = 60;
 const MAX_CONSECUTIVE_ERRORS = 3;
 
 /**
- * True once the payment has landed. Deliberately not `hasActiveSubscription`:
+ * True once the payment has landed, or autopay is approved for a coupon whose
+ * free days come first. Deliberately not `hasActiveSubscription`:
  * that is also true for a running trial, so someone upgrading mid-trial would
  * be "confirmed" on the first poll, before they have paid. Falls back to it for
  * a backend response that predates `accessType`.
  */
 const isPaid = (subscription) =>
   subscription?.accessType
-    ? subscription.accessType === "paid"
+    ? subscription.accessType === "paid" || !!upcomingPlan(subscription)
     : !!subscription?.hasActiveSubscription;
 
 export default function useCheckoutPolling({ onActive } = {}) {
