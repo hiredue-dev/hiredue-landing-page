@@ -28,6 +28,24 @@ export function validateCoupon(productId, couponCode) {
   return apiClient.post("billing/coupons/validate", { productId, couponCode });
 }
 
+// What a free coupon offers; public, so a campaign link can show it before signup.
+// 404 means the code is not a free coupon (it may be a discount code), 400 that it
+// is one but cannot be used here or now, with the reason in `error`.
+export function getFreeCoupon(couponCode) {
+  return apiClient.get(`billing/coupons/free/${encodeURIComponent(couponCode)}`, { withAuth: false });
+}
+
+// Puts a free coupon on the account. Answers with the subscription status; a 400
+// is final, and repeating a success changes nothing.
+export function redeemCoupon(couponCode) {
+  return apiClient.post("billing/coupons/redeem", { couponCode });
+}
+
+// An installer download started. Some free access starts its clock here.
+export function reportAppDownloaded() {
+  return apiClient.post("billing/app-downloaded", undefined, { keepalive: true });
+}
+
 export function getPortalLink({ sendEmail = false } = {}) {
   const suffix = sendEmail ? "?sendEmail=true" : "";
   return apiClient.get(`billing/subscription/portal${suffix}`);

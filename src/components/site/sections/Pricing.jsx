@@ -19,6 +19,8 @@ import {
   sortPlans,
   validateCoupon,
 } from "@/features/subscription/services/subscriptionService";
+import { findFreeCoupon, setDiscountCode } from "@/features/free-coupon/freeCoupon.js";
+import { useFreeCoupon } from "@/features/free-coupon/useFreeCoupon.js";
 import { Busy } from "@/components/site/ui/Spinner";
 
 const CURRENCY_SYMBOLS = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
@@ -40,9 +42,9 @@ function formatPrice(priceMinor, currency) {
 }
 
 /* ---- Coupons ------------------------------------------------------------
-   Our coupon codes apply to Razorpay plans (ids `plan_…`). Other plans take
-   their discount codes on the payment page itself, so the field is hidden for
-   them rather than offering a code the checkout would refuse. */
+   One box takes two kinds of code. A free coupon gives days without paying, so
+   it works for anyone and never goes to checkout. A discount code applies to
+   Razorpay plans (ids `plan_…`); other plans take theirs on the payment page. */
 
 const takesCoupon = (productId) => String(productId).startsWith("plan_");
 
@@ -148,6 +150,12 @@ export function Pricing({ initialPlans = [] }) {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState(null);
   const [applying, setApplying] = useState(false);
+  // A free coupon typed here; one from a campaign link is held by useFreeCoupon.
+  const [typedOffer, setTypedOffer] = useState(null);
+  // "Use another code" on the offer from the link, which stays held.
+  const [offerHidden, setOfferHidden] = useState(false);
+  const { offer: heldOffer, redeeming, discountCode, activate } = useFreeCoupon();
+  const freeOffer = typedOffer ?? (offerHidden ? null : heldOffer);
 
   const {
     polling,
@@ -196,6 +204,11 @@ export function Pricing({ initialPlans = [] }) {
     setCouponError(null);
   }, [isAuthenticated]);
 
+  // A link's code that turned out to be a discount code, or one typed before leaving for Google sign-in.
+  useEffect(() => {
+    if (discountCode) setCouponCode((typed) => typed || discountCode);
+  }, [discountCode]);
+
   const couponPlanId = products.find((p) => takesCoupon(p.productId))?.productId ?? null;
 
   const applyCoupon = async (event) => {
@@ -203,15 +216,25 @@ export function Pricing({ initialPlans = [] }) {
     const code = couponCode.trim();
     if (!code || applying) return;
 
-    // Checking a code needs an account, as buying does.
-    if (!isAuthenticated) {
-      showModal({ view: "signup", redirectTo: "/#pricing" });
-      return;
-    }
-
     setApplying(true);
     setCouponError(null);
     try {
+      const found = await findFreeCoupon(code);
+      if (found.kind === "free") {
+        setTypedOffer(found.offer);
+        setCouponCode("");
+        return;
+      }
+      if (found.kind === "refused") throw new Error(found.reason);
+      if (found.kind === "unknown") throw new Error("We couldn't check this code just now. Please try again.");
+
+      // Checking a discount code needs an account, as buying does.
+      if (!isAuthenticated) {
+        setDiscountCode(code);
+        showModal({ view: "signup", redirectTo: "/#pricing" });
+        return;
+      }
+      if (!couponPlanId) throw new Error("This isn't a free coupon. If it's a discount code, enter it on the payment page.");
       const response = await validateCoupon(couponPlanId, code);
       if (!response.success || !response.data?.valid) {
         throw new Error(
@@ -232,6 +255,7 @@ export function Pricing({ initialPlans = [] }) {
   const removeCoupon = () => {
     setAppliedCoupon(null);
     setCouponCode("");
+    setDiscountCode(null);
     setCouponError(null);
   };
 
@@ -244,11 +268,13 @@ export function Pricing({ initialPlans = [] }) {
         return;
       }
 
+      setCheckoutLoadingId(product.productId);
+
       // An applied code goes with the plans it covers; a plan it doesn't cover
       // is bought at the full price its card shows. A typed but unapplied code
       // is still sent: the backend refuses a bad one before any payment page
-      // opens.
-      const coupon = appliedCoupon
+      // opens. A free coupon is not, because the checkout would refuse it.
+      let coupon = appliedCoupon
         ? couponCovers(appliedCoupon, product.productId)
           ? appliedCoupon.code
           : ""
@@ -256,8 +282,20 @@ export function Pricing({ initialPlans = [] }) {
           ? couponCode.trim()
           : "";
 
-      setCheckoutLoadingId(product.productId);
       try {
+        if (coupon && !appliedCoupon) {
+          const found = await findFreeCoupon(coupon);
+          // Going on without it could charge the full price to someone who typed a good discount code.
+          if (found.kind === "unknown") {
+            throw new Error("We couldn't check your coupon code just now. Try again, or clear it to pay the full price.");
+          }
+          if (found.kind !== "not_free") {
+            coupon = "";
+            setCouponCode("");
+          }
+          if (found.kind === "free") setTypedOffer(found.offer);
+          if (found.kind === "refused") setCouponError(found.reason);
+        }
         const response = await createCheckout(product.productId, coupon);
         if (!response.success || !response.data?.checkoutUrl) {
           throw new Error(response.error || "Failed to create checkout session");
@@ -286,6 +324,35 @@ export function Pricing({ initialPlans = [] }) {
           </Reveal>
 
           <div className="flex w-full flex-col items-center gap-[30px]">
+            {/* Outside the plans on purpose: a free coupon needs no plan, so it works even when they fail to load. */}
+            <CouponBox
+              code={couponCode}
+              onCodeChange={(value) => {
+                setCouponCode(value);
+                setCouponError(null);
+                if (discountCode) setDiscountCode(null);
+              }}
+              applied={appliedCoupon}
+              offer={freeOffer}
+              signedIn={isAuthenticated}
+              activating={redeeming}
+              onActivate={() => {
+                activate(freeOffer, "/#pricing");
+                // Held from here on, so the held offer takes over from the typed one.
+                setTypedOffer(null);
+                setOfferHidden(false);
+              }}
+              onRemoveOffer={() => {
+                setTypedOffer(null);
+                setOfferHidden(true);
+              }}
+              error={couponError}
+              applying={applying}
+              disabled={polling || checkoutLoadingId !== null}
+              onApply={applyCoupon}
+              onRemove={removeCoupon}
+            />
+
             {status === "loading" && (
               <p className="t-body-lg text-dim py-[60px]">{pricing.loading}</p>
             )}
@@ -318,22 +385,6 @@ export function Pricing({ initialPlans = [] }) {
                     onVerify={verifyNow}
                     verifying={verifying}
                     onDismiss={() => setPollError(null)}
-                  />
-                )}
-
-                {couponPlanId && (
-                  <CouponBox
-                    code={couponCode}
-                    onCodeChange={(value) => {
-                      setCouponCode(value);
-                      setCouponError(null);
-                    }}
-                    applied={appliedCoupon}
-                    error={couponError}
-                    applying={applying}
-                    disabled={polling || checkoutLoadingId !== null}
-                    onApply={applyCoupon}
-                    onRemove={removeCoupon}
                   />
                 )}
 
@@ -401,8 +452,46 @@ export function Pricing({ initialPlans = [] }) {
 
 /* ------------------------------------------------------------------ */
 
-/** The coupon field, and once a code is accepted, what it gives. */
-function CouponBox({ code, onCodeChange, applied, error, applying, disabled, onApply, onRemove }) {
+/** The coupon field, and once a code is accepted, what it gives: a free offer to activate, or a discount on the plans below. */
+function CouponBox({
+  code,
+  onCodeChange,
+  applied,
+  offer,
+  signedIn,
+  activating,
+  onActivate,
+  onRemoveOffer,
+  error,
+  applying,
+  disabled,
+  onApply,
+  onRemove,
+}) {
+  if (offer && !applied) {
+    return (
+      <div
+        aria-live="polite"
+        className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 rounded-[16px] bg-[rgba(16,185,129,0.12)] px-5 py-3.5"
+      >
+        <div className="flex flex-col text-center sm:text-left">
+          <span className="text-[16px] leading-[1.3] font-semibold text-success">{offer.code}</span>
+          <span className="text-[15px] leading-[1.3] font-medium text-ink">
+            1 offer: {offer.offerName}, no card needed.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <Button variant="ink" size="sm" onClick={onActivate} disabled={activating}>
+            <Busy busy={activating} label="Activating…">{signedIn ? "Activate" : "Sign up to activate"}</Busy>
+          </Button>
+          <Button variant="outline" size="sm" onClick={onRemoveOffer} disabled={activating}>
+            Use another code
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (applied) {
     return (
       <div className="flex flex-col items-center gap-2.5" aria-live="polite">

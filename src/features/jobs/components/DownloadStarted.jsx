@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Clock, Download, FileText, LayoutDashboard, Lock } from "lucide-react";
 import clsx from "clsx";
 import { Eyebrow, Reveal } from "@/components/site/ui/Primitives";
 import { YouTubeEmbed } from "@/components/site/ui/YouTubeEmbed";
+import { useAuth } from "@/features/auth/context/AuthContext.jsx";
+import { useAuthModal } from "@/features/auth/components/FloatingAuthModal.jsx";
 import { EVENTS, trackEvent } from "@/lib/analytics";
 import { assets } from "@/lib/assets";
-import { detectPlatform, PLATFORMS } from "../downloads.js";
+import { detectPlatform, isAvailable, PLATFORMS, startedPath } from "../downloads.js";
+import { useReportDownload } from "../hooks/useReportDownload.js";
 import { getJob } from "../services/jobBoardService.js";
+import { InstallerLink } from "./InstallerLink.jsx";
 import { darkButton, secondaryButton } from "./ui.jsx";
 
 // The product demo on YouTube, the same one sent with onboarding calendar invites; the env var overrides it when the video changes.
@@ -41,9 +45,10 @@ const BENEFITS = [
 ];
 
 /**
- * Where "Auto-apply with HireDue" lands once the visitor is signed in. The
- * installer for this computer starts on its own, and the page uses the wait to
- * say what the app does, since most people arriving here have never seen it.
+ * Where every download ends up once the visitor is signed in, and where one who
+ * is not gets asked. The installer starts on its own, either the build named in
+ * ?build= or the one for this computer, and the page uses the wait to say what
+ * the app does, since most people arriving here have never seen it.
  *
  * The download is started in a hidden iframe rather than by navigating: a
  * browser that refuses a download with no click (Safari, some managed Chromes)
@@ -52,17 +57,42 @@ const BENEFITS = [
 export function DownloadStarted() {
   const searchParams = useSearchParams();
   const jobId = searchParams.get("job");
-  const [platformKey, setPlatformKey] = useState(null);
-  const [started, setStarted] = useState(false);
+  const chosenKey = searchParams.get("build");
+  const { isAuthenticated, isLoading } = useAuth();
+  const { showModal, isOpen: askingAccount } = useAuthModal();
+  const reportDownload = useReportDownload();
+  // undefined until the browser says which computer this is, then null when no build fits it.
+  const [detectedKey, setDetectedKey] = useState(undefined);
+  const [startedKey, setStartedKey] = useState(null);
   const [job, setJob] = useState(null);
 
+  useEffect(() => setDetectedKey(detectPlatform()), []);
+
+  const buildFor = (key) => PLATFORMS.find((p) => p.key === key && isAvailable(p));
+  const build = buildFor(chosenKey) ?? buildFor(detectedKey) ?? null;
+  const buildKey = build?.key ?? null;
+  const started = !!build && startedKey === buildKey;
+
+  // Which build this page has already asked or started for: closing the sign-up must not bring it straight back, nor a re-render start a second download.
+  const asked = useRef(null);
+  const counted = useRef(null);
   useEffect(() => {
-    const key = detectPlatform();
-    setPlatformKey(key);
-    const build = PLATFORMS.find((p) => p.key === key);
-    if (build?.url && !build.comingSoon) setStarted(true);
-    trackEvent(EVENTS.downloadStarted, { platform: key ?? "none", auto: !!(build?.url && !build.comingSoon), job_id: jobId ?? undefined });
-  }, [jobId]);
+    if (isLoading || detectedKey === undefined) return;
+    if (buildKey && !isAuthenticated) {
+      // Signing out after the download is not a reason to ask.
+      if (counted.current === buildKey) return;
+      if (asked.current !== buildKey && !askingAccount) showModal({ view: "signup", redirectTo: startedPath({ build: chosenKey, jobId }) });
+      asked.current = buildKey;
+      return;
+    }
+    const visit = buildKey ?? "none";
+    if (counted.current === visit) return;
+    counted.current = visit;
+    trackEvent(EVENTS.downloadStarted, { platform: visit, auto: !!buildKey, job_id: jobId ?? undefined });
+    if (!buildKey) return;
+    setStartedKey(buildKey);
+    reportDownload();
+  }, [isLoading, isAuthenticated, detectedKey, buildKey, chosenKey, jobId, askingAccount, showModal, reportDownload]);
 
   useEffect(() => {
     if (!jobId) return undefined;
@@ -75,8 +105,8 @@ export function DownloadStarted() {
     };
   }, [jobId]);
 
-  const build = PLATFORMS.find((p) => p.key === platformKey && p.url && !p.comingSoon) ?? null;
-  const others = PLATFORMS.filter((p) => p.key !== build?.key && p.url && !p.comingSoon);
+  const needsAccount = !!build && !isLoading && !isAuthenticated;
+  const others = PLATFORMS.filter((p) => p !== build && isAvailable(p));
   const manualHref = jobId ? `/jobs?apply=${encodeURIComponent(jobId)}` : "/jobs";
 
   return (
@@ -89,20 +119,21 @@ export function DownloadStarted() {
               {started ? `Your download for ${build.name} has started.` : "Get the HireDue desktop app"}
             </h1>
             <p className="t-body-lg max-w-[560px]">
+              {needsAccount && "Create a free account or sign in, and your download starts on its own. "}
               {job
                 ? `Open it when it finishes and sign in. From then on HireDue finds roles like ${job.jobTitle}${job.hiringCompany ? ` at ${job.hiringCompany}` : ""} and applies for you.`
                 : "Open it when it finishes and sign in. From then on HireDue finds roles that fit you and applies for you."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {build && (
-                <a href={build.url} download rel="noopener noreferrer" className={clsx(darkButton, "h-12 px-6 text-[15px]")}>
+                <InstallerLink build={build} jobId={jobId} className={clsx(darkButton, "h-12 px-6 text-[15px]")}>
                   <Download size={16} aria-hidden /> {started ? "Download didn't start? Try again" : `Download for ${build.name}`} ({build.file})
-                </a>
+                </InstallerLink>
               )}
               {others.map((p) => (
-                <a key={p.key} href={p.url} download rel="noopener noreferrer" className={clsx(secondaryButton, "h-12")}>
+                <InstallerLink key={p.key} build={p} jobId={jobId} className={clsx(secondaryButton, "h-12")}>
                   {p.name} {p.file}
-                </a>
+                </InstallerLink>
               ))}
             </div>
             {/* Quiet, like the job dialog's manual link: still a real way out for someone who wants the form now. */}

@@ -8,6 +8,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useAuthModal } from "@/features/auth/components/FloatingAuthModal.jsx";
+import { FreeCouponBanner } from "@/features/free-coupon/FreeCouponBanner.jsx";
+import { useFreeCoupon } from "@/features/free-coupon/useFreeCoupon.js";
 import { nav } from "@/lib/navigation-content";
 import { Button } from "@/components/site/ui/Button";
 import { spring } from "@/lib/motion";
@@ -89,8 +91,18 @@ export function Navbar() {
     };
   }, []);
 
-  /* never hide with a menu open */
-  const hidden = scrolledAway && !open && !userMenuOpen;
+  /* never hide with a menu open, nor with a coupon's result unread: signing in lands on #pricing, which scrolls the bar away */
+  const { redeemed, error: couponError } = useFreeCoupon();
+  const hidden = scrolledAway && !open && !userMenuOpen && !redeemed && !couponError;
+
+  /* The header is fixed, so the page has to be moved down by the coupon bar's height or the bar covers its top. */
+  const bannerRef = useRef(null);
+  const [bannerHeight, setBannerHeight] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setBannerHeight(entry.contentRect.height));
+    observer.observe(bannerRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -162,10 +174,13 @@ export function Navbar() {
       <header
         onFocusCapture={() => setScrolledAway(false)}
         className={clsx(
-          "fixed inset-x-0 top-0 z-50 py-5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "fixed inset-x-0 top-0 z-50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           hidden && "-translate-y-full",
         )}
       >
+        <div ref={bannerRef}>
+          <FreeCouponBanner />
+        </div>
         {/* 1120 rather than the template's 940: the old six links measured
             ~603px in the browser and ran into the logo at 940. The five now
             come to roughly 440px (estimated from the old measurement), which
@@ -174,7 +189,7 @@ export function Navbar() {
             before hydration */}
         <div
           style={{ "--appear-delay": "0.1s", "--appear-y": "10px", "--appear-duration": "0.6s" }}
-          className="appear mx-auto w-full max-w-[1120px] px-[30px]"
+          className="appear mx-auto w-full max-w-[1120px] px-[30px] py-5"
         >
           {/*
            * Logo stays its natural width, always left-aligned. Only the right
@@ -390,6 +405,7 @@ export function Navbar() {
           </AnimatePresence>
         </div>
       </header>
+      <div aria-hidden style={{ height: bannerHeight }} />
 
       <AnimatePresence>
         {open && (
